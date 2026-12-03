@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arsitektur Cloud &amp; DevOps · Pertemuan 12 · Studi Kasus &amp; Lab Arsitektur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --bg:#0b0d17;--panel:rgba(22,26,48,.78);--panel2:rgba(30,35,64,.7);--line:rgba(140,150,220,.16);
+  --txt:#e8eaf6;--mut:#9aa0c3;--php:#8892bf;--violet:#7c5cff;--blue:#5b7cff;--sql:#f29111;--teal:#16b3c9;
+  --ok:#3ddc97;--bad:#ff5d73;--warn:#ffd166;--r:16px;--mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+::selection{background:rgba(124,92,255,.45)}
+code,kbd,.mono{font-family:var(--mono)}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);animation:float 18s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;background:#7c5cff;top:-140px;left:-120px;opacity:.32}
+.b2{width:480px;height:480px;background:#f29111;bottom:-180px;right:-100px;animation-delay:-6s;opacity:.18}
+.b3{width:380px;height:380px;background:#16b3c9;top:40%;left:45%;animation-delay:-12s;opacity:.14}
+@keyframes float{0%{transform:translate(0,0) scale(1)}100%{transform:translate(90px,60px) scale(1.15)}}
+.grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);opacity:.45}
+.sym{position:absolute;bottom:0;font-family:var(--mono);color:rgba(168,176,224,.12);font-size:20px;animation:drift linear infinite;white-space:nowrap}
+@keyframes drift{from{transform:translateY(20vh) rotate(0)}to{transform:translateY(-120vh) rotate(20deg)}}
+
+header.top{position:relative;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 20px;border-bottom:1px solid var(--line);background:rgba(11,13,23,.65);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--violet),var(--sql));display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;box-shadow:0 6px 20px rgba(124,92,255,.35)}
+.top .meta{color:var(--mut);font-size:13px}
+.sp{flex:1}
+.counter{font-family:var(--mono);font-size:13px;color:var(--mut)}
+.stage{position:relative;z-index:2;flex:1;overflow:hidden}
+.slide{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:30px 40px 50px;visibility:hidden;opacity:0;transform:translateX(50px);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1),visibility 0s .6s}
+.slide.left{transform:translateX(-50px)}
+.slide.active{visibility:visible;opacity:1;transform:none;transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.wrap{max-width:1200px;margin:0 auto}
+.a{opacity:0}
+.slide.in .a{animation:rise .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 100ms)}
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.shake{animation:shake .45s}
+
+footer.nav{position:relative;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 20px;border-top:1px solid var(--line);background:rgba(11,13,23,.65);backdrop-filter:blur(12px)}
+.prog{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;cursor:pointer}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--teal),var(--sql));border-radius:6px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.hint{color:var(--mut);font-size:12px}
+.hint kbd{border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px;background:rgba(255,255,255,.05)}
+
+.btn{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);padding:9px 16px;border-radius:10px;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.1)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.pri{background:linear-gradient(135deg,var(--violet),var(--blue));border-color:transparent;box-shadow:0 6px 22px rgba(124,92,255,.35)}
+.btn.org{background:linear-gradient(135deg,#f29111,#ff6b3d);border-color:transparent;box-shadow:0 6px 22px rgba(242,145,17,.3)}
+.btn.grn{background:linear-gradient(135deg,#21b37a,#3ddc97);border-color:transparent;color:#06150e}
+.btn.red{background:linear-gradient(135deg,#e0405a,#ff5d73);border-color:transparent}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.btn.ghost{background:transparent}
+
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sql);margin-bottom:10px}
+.kicker::before{content:"";width:22px;height:2px;background:currentColor;border-radius:2px}
+h1{font-size:clamp(40px,6.5vw,84px);line-height:1.02;font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(26px,3.4vw,40px);line-height:1.12;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+h3{font-size:18px;font-weight:700;margin-bottom:8px}
+.grad{background:linear-gradient(100deg,#b9a8ff 0%,#7c9cff 35%,#4fd1e0 65%,#ffb35c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:200% 0}}
+.lead{font-size:17px;color:var(--mut);line-height:1.65;max-width:820px}
+p{line-height:1.65}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.hl{color:var(--sql);font-weight:700}
+.ic{font-family:var(--mono);font-size:.88em;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.25);padding:1px 6px;border-radius:6px;color:#cfc4ff}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;backdrop-filter:blur(8px)}
+.card.tight{padding:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.g-sim{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px}
+.mt{margin-top:18px}.mt2{margin-top:10px}.mb{margin-bottom:16px}
+.head{margin-bottom:22px}
+
+/* code */
+.codebox{background:#090b16;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.cb-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.025)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.cb-head .fn{font-family:var(--mono);font-size:12px;color:var(--mut);flex:1}
+.copy{font:inherit;font-size:11.5px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--mut);padding:3px 9px;border-radius:6px;cursor:pointer}
+.copy:hover{color:var(--txt)}
+pre{margin:0;padding:14px 16px;overflow:auto;font-family:var(--mono);font-size:12.8px;line-height:1.65;max-height:440px;color:#d7dbf5;tab-size:4}
+pre.short{max-height:280px}
+pre code{font-family:inherit;white-space:pre}
+.token.comment,.token.prolog{color:#6a7199;font-style:italic}
+.token.keyword,.token.important{color:#c792ea}
+.token.string,.token.attr-value{color:#c3e88d}
+.token.variable{color:#82aaff}
+.token.function{color:#ffcb6b}
+.token.number,.token.boolean,.token.constant{color:#f78c6c}
+.token.operator,.token.punctuation{color:#89ddff}
+.token.tag{color:#f07178}
+.token.attr-name{color:#ffcb6b}
+.token.delimiter{color:#ff7a90;font-weight:700}
+.token.class-name{color:#ffcb6b}
+.caret::after{content:"▋";color:var(--sql);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* tabs */
+.tabs{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:12px}
+.tabs button{font:inherit;font-size:13px;font-weight:600;color:var(--mut);background:transparent;border:0;padding:7px 13px;border-radius:9px;cursor:pointer;transition:.25s}
+.tabs button.on{background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;box-shadow:0 4px 14px rgba(124,92,255,.35)}
+.pane{display:none}.pane.on{display:block;animation:fadeUp .4s}
+
+/* forms */
+label.lb{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 5px;letter-spacing:.03em}
+input.in,select.in,textarea.in{width:100%;font:inherit;font-size:14px;color:var(--txt);background:rgba(5,6,13,.6);border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;transition:border .2s,box-shadow .2s}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+select.in option{background:#151829}
+textarea.in{font-family:var(--mono);font-size:13px;resize:vertical;min-height:110px;line-height:1.6}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* tables */
+.tblwrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;color:var(--mut);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:9px 11px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03);white-space:nowrap}
+.tbl td{padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.flashG{animation:flashG 1.8s}
+@keyframes flashG{0%,30%{background:rgba(61,220,151,.3)}100%{background:transparent}}
+.flashY{animation:flashY 1.8s}
+@keyframes flashY{0%,30%{background:rgba(255,209,102,.32)}100%{background:transparent}}
+
+/* console */
+.console{background:#05060d;border:1px solid var(--line);border-radius:12px;font-family:var(--mono);font-size:12.3px;line-height:1.6;padding:12px 14px;overflow:auto}
+.console .ln{animation:fadeUp .3s both;white-space:pre-wrap;word-break:break-word}
+.c-req{color:#82aaff}.c-php{color:#c792ea}.c-sql{color:#ffb35c}.c-ok{color:var(--ok)}.c-err{color:var(--bad)}.c-mut{color:#5d6390}.c-warn{color:var(--warn)}
+.res-err{color:var(--bad);font-family:var(--mono);font-size:13px;padding:10px 12px;border:1px solid rgba(255,93,115,.35);background:rgba(255,93,115,.08);border-radius:10px;animation:fadeUp .3s}
+.res-ok{color:var(--ok);font-family:var(--mono);font-size:13px;padding:10px 12px;border:1px solid rgba(61,220,151,.3);background:rgba(61,220,151,.07);border-radius:10px;animation:fadeUp .3s}
+.res-mut{color:var(--mut);font-family:var(--mono);font-size:12px;padding:8px 2px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(124,92,255,.18);color:#cfc4ff;border:1px solid rgba(124,92,255,.3)}
+.badge.o{background:rgba(242,145,17,.15);color:#ffc47a;border-color:rgba(242,145,17,.35)}
+.badge.g{background:rgba(61,220,151,.13);color:#8ff0c4;border-color:rgba(61,220,151,.3)}
+.badge.r{background:rgba(255,93,115,.13);color:#ff9aaa;border-color:rgba(255,93,115,.3)}
+.badge.t{background:rgba(22,179,201,.14);color:#86e6f2;border-color:rgba(22,179,201,.32)}
+.note{border-left:3px solid var(--sql);background:rgba(242,145,17,.07);padding:11px 14px;border-radius:0 10px 10px 0;font-size:13.5px;line-height:1.6;color:#e6d9c6}
+.note.v{border-color:var(--violet);background:rgba(124,92,255,.08);color:#d9d3fa}
+.note.r{border-color:var(--bad);background:rgba(255,93,115,.08);color:#f5d0d6}
+.note.g{border-color:var(--ok);background:rgba(61,220,151,.07);color:#cdeedd}
+
+/* cover */
+.cover{min-height:100%;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:30px}
+.pill{display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;color:var(--mut);margin-bottom:22px}
+.pill b{color:var(--txt)}
+.live{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.term{margin-top:26px;background:#05060d;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:13.5px;min-height:52px;color:#c3e88d;max-width:640px}
+.term .pr{color:var(--violet)}
+.cover-art svg{width:100%;height:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.4))}
+.flowline{stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.bob{animation:bob 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bob2{animation-delay:-1.3s}.bob3{animation-delay:-2.6s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+
+.lect{display:flex;align-items:center;gap:12px;margin-top:22px;padding:10px 16px 10px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);width:fit-content;max-width:100%}
+.lect .lav{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--violet),var(--sql))}
+.lect b{display:block;font-size:15px}.lect span{font-size:12.5px;color:var(--mut)}
+/* objectives */
+.obj{display:flex;gap:14px;align-items:flex-start}
+.obj .n{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-family:var(--mono);background:linear-gradient(135deg,rgba(124,92,255,.35),rgba(22,179,201,.25));border:1px solid var(--line)}
+.agenda{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);cursor:pointer;transition:.25s}
+.chip:hover{background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.5);transform:translateY(-2px)}
+.chip .k{color:var(--sql);font-family:var(--mono);margin-right:6px}
+
+/* flow */
+.flowsvg{width:100%;height:auto}
+.node rect{fill:rgba(22,26,48,.95);stroke:rgba(140,150,220,.35);stroke-width:1.5}
+.node text{fill:var(--txt);font-family:'Plus Jakarta Sans';font-weight:700}
+.node .sub{fill:var(--mut);font-size:12px;font-weight:500}
+.node{transform-box:fill-box;transform-origin:center;transition:filter .3s}
+.node.pulse{animation:npulse .8s ease}
+.node.on rect{stroke:var(--sql);stroke-width:2.5}
+@keyframes npulse{40%{transform:scale(1.08)}}
+.fpath{fill:none;stroke:rgba(140,150,220,.25);stroke-width:2;stroke-dasharray:5 7}
+.fpath.lit{stroke:var(--sql);stroke-width:3;stroke-dasharray:none;filter:drop-shadow(0 0 6px rgba(242,145,17,.7))}
+.steps{list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;font-size:13.5px;color:var(--mut);transition:.3s;border:1px solid transparent}
+.steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.06);font-family:var(--mono)}
+.steps li.on{color:var(--txt);background:rgba(242,145,17,.1);border-color:rgba(242,145,17,.35)}
+.steps li.on::before{background:var(--sql);color:#1a0f00}
+.steps li.done{color:#c9cdea}
+.steps li.done::before{background:rgba(61,220,151,.25);color:var(--ok)}
+.caption{min-height:48px;padding:12px 16px;border-radius:12px;background:rgba(5,6,13,.6);border:1px solid var(--line);font-family:var(--mono);font-size:13.5px;color:var(--warn)}
+
+/* flip cards */
+.flip{perspective:1100px;cursor:pointer;height:270px}
+.flip-in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--r);border:1px solid var(--line);padding:20px;display:flex;flex-direction:column;background:var(--panel)}
+.face.front{align-items:flex-start;justify-content:space-between;overflow:hidden}
+.face.front .big{font-size:96px;font-weight:800;line-height:.9;letter-spacing:-.05em}
+.face.back{transform:rotateY(180deg);gap:8px;font-size:13.5px}
+.face.back .kv{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:5px 0}
+.face.back .kv span:first-child{color:var(--mut)}
+.face .glow{position:absolute;width:180px;height:180px;border-radius:50%;filter:blur(50px);opacity:.45;right:-50px;top:-50px}
+.tap{font-size:12px;color:var(--mut)}
+
+/* tree */
+.tree{font-family:var(--mono);font-size:14px;line-height:2}
+.tree .it{display:flex;align-items:center;gap:8px;padding:2px 10px;border-radius:8px;cursor:pointer;transition:.2s}
+.tree .it:hover,.tree .it.on{background:rgba(124,92,255,.16)}
+.tree .ind{color:#4d5385}
+.xsteps{display:flex;flex-direction:column;gap:12px}
+.xs{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.xs .n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--sql),#ff6b3d);display:grid;place-items:center;font-weight:800;font-size:13px;color:#1a0f00}
+
+/* schema */
+.schema{border-radius:14px;overflow:hidden;border:1px solid rgba(242,145,17,.4);background:rgba(10,12,24,.9)}
+.schema .sh{padding:10px 14px;background:linear-gradient(90deg,rgba(242,145,17,.3),rgba(242,145,17,.08));font-weight:800;font-family:var(--mono);display:flex;gap:8px;align-items:center}
+.schema .sc{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-top:1px solid rgba(255,255,255,.05);font-family:var(--mono);font-size:13px;cursor:pointer;transition:.2s}
+.schema .sc:hover,.schema .sc.on{background:rgba(242,145,17,.1)}
+.schema .sc .t{color:var(--mut);font-size:12px}
+
+/* connection */
+.consvg{width:100%;height:150px}
+#conLine{stroke:rgba(140,150,220,.35);stroke-width:3;stroke-dasharray:8 8;fill:none;transition:stroke .3s}
+.consvg.ok #conLine{stroke:var(--ok);animation:dash .8s linear infinite;filter:drop-shadow(0 0 6px rgba(61,220,151,.8))}
+.consvg.fail #conLine{stroke:var(--bad)}
+.consvg .xmark{opacity:0;transition:opacity .3s}
+.consvg.fail .xmark{opacity:1}
+.consvg .okmark{opacity:0;transition:opacity .3s}
+.consvg.ok .okmark{opacity:1}
+.outbox{min-height:60px;background:#fff;color:#111;border-radius:10px;padding:12px 14px;font-family:'Times New Roman',serif;font-size:15px;border:1px solid #ccc}
+.outbox .fatal{color:#b00;font-weight:700}
+
+/* cheat */
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-weight:600;font-size:14px}
+.switch .tr{width:52px;height:28px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--line);position:relative;transition:.3s}
+.switch .tr::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.35s cubic-bezier(.2,.8,.2,1)}
+.switch.on .tr{background:linear-gradient(135deg,var(--violet),var(--blue))}
+.switch.on .tr::after{left:27px}
+.fnc{display:inline-block;font-family:var(--mono);font-size:13px;color:#ffcb6b}
+.fnc.flipx{animation:flipx .5s both}
+@keyframes flipx{0%{transform:rotateX(90deg);opacity:0}100%{transform:none;opacity:1}}
+
+/* demo */
+.vars{font-family:var(--mono);font-size:12.5px;background:#05060d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.7;min-height:60px;white-space:pre-wrap;word-break:break-word}
+.vars .k{color:#c3e88d}.vars .v{color:#ffcb6b}.vars .p{color:#89ddff}
+.inj{color:#fff;background:rgba(255,93,115,.45);border-radius:3px;padding:0 2px}
+.val{color:#1a0f00;background:#ffcb6b;border-radius:3px;padding:0 2px}
+.dbicon{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(242,145,17,.35);background:rgba(242,145,17,.08);font-weight:700;font-size:13px}
+.dbicon.bump{animation:pop .5s}
+.flyer{position:fixed;z-index:200;pointer-events:none;padding:6px 10px;border-radius:8px;background:linear-gradient(135deg,var(--sql),#ff6b3d);color:#1a0f00;font-family:var(--mono);font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(242,145,17,.5)}
+
+/* stepper */
+.rs tr.cur td{background:rgba(242,145,17,.18)}
+.rs tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--sql)}
+.rs tr.done td{opacity:.45}
+.htmlout{background:#fff;color:#111;border-radius:10px;padding:10px;font-family:Arial,sans-serif;font-size:13px;min-height:80px;overflow-x:auto}
+.htmlout table{border-collapse:collapse;width:100%}
+.htmlout th,.htmlout td{border:1px solid #999;padding:4px 7px;text-align:left;white-space:nowrap}
+.htmlout th{background:#eee}
+.htmlout tr.new{animation:fadeUp .5s}
+.htmlout a{color:#0645ad}
+
+/* delete list */
+.dl{display:flex;flex-direction:column;gap:8px}
+.di{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:all .55s cubic-bezier(.6,0,.3,1);max-height:80px;overflow:hidden}
+.di .av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13px;background:linear-gradient(135deg,rgba(124,92,255,.5),rgba(22,179,201,.4))}
+.di .inf{flex:1;min-width:0}
+.di .inf b{display:block;font-size:14px}
+.di .inf span{font-size:12px;color:var(--mut);font-family:var(--mono)}
+.di.gone{transform:translateX(60px) scale(.9);opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-top:-8px;border-color:var(--bad);background:rgba(255,93,115,.2)}
+
+/* browser mock */
+.bw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f4f5fa;color:#1d2033;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.bw-bar{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#1b1f36;border-bottom:1px solid var(--line)}
+.bw-url{flex:1;background:#0c0e1c;border-radius:8px;padding:6px 12px;font-family:var(--mono);font-size:12px;color:#aab;display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}
+.bw-url .lock{color:var(--ok)}
+.bw-body{padding:18px;min-height:380px;max-height:520px;overflow:auto;position:relative}
+.bw-body h4{font-size:18px;font-weight:800;margin-bottom:4px}
+.bw .btn{color:#fff}
+.bw .tbl th{color:#5b6080;background:#e9ebf5;border-color:#d8dbea}
+.bw .tbl td{border-color:#e3e5f0}
+.bw .tblwrap{border-color:#d8dbea;background:#fff}
+.bw input.in,.bw select.in{background:#fff;color:#1d2033;border-color:#cfd3e6}
+.bw label.lb{color:#5b6080}
+.bw .alert{padding:9px 12px;border-radius:9px;font-size:13px;margin-bottom:12px;animation:fadeUp .4s}
+.bw .alert.ok{background:#dcf7ea;color:#0d6b43;border:1px solid #a9e8cb}
+.bw .alert.err{background:#ffe1e6;color:#9b1530;border:1px solid #f6b3c0}
+.lnk{font:inherit;font-size:12.5px;font-weight:700;border:0;background:none;cursor:pointer;padding:3px 6px;border-radius:6px}
+.lnk.e{color:#3b5bdb}.lnk.d{color:#d6334f}
+.lnk:hover{background:rgba(0,0,0,.06)}
+.loading{position:absolute;inset:0;background:rgba(244,245,250,.75);display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:#556;opacity:0;pointer-events:none;transition:opacity .2s}
+.loading.on{opacity:1}
+.spin{width:26px;height:26px;border:3px solid #ccd;border-top-color:var(--violet);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto 8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* bind game */
+.bg-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);flex-wrap:wrap;transition:.3s}
+.bg-item code{flex:1;min-width:180px;font-size:13px}
+.tbtn{font:inherit;font-family:var(--mono);font-weight:700;width:36px;height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;transition:.2s}
+.tbtn.on{background:linear-gradient(135deg,var(--violet),var(--blue));border-color:transparent;transform:scale(1.06)}
+.bg-item.right{border-color:rgba(61,220,151,.5);background:rgba(61,220,151,.07)}
+.bg-item.wrong{border-color:rgba(255,93,115,.5);background:rgba(255,93,115,.07)}
+.bg-item .why{width:100%;font-size:12.5px;color:var(--mut);display:none}
+.bg-item.right .why,.bg-item.wrong .why{display:block;animation:fadeUp .3s}
+.typestr{font-family:var(--mono);font-size:28px;font-weight:800;letter-spacing:.2em;color:var(--sql);min-height:40px}
+.typestr span{display:inline-block;animation:pop .35s}
+
+/* login sim */
+.qbox{font-family:var(--mono);font-size:13px;line-height:1.7;background:#05060d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;word-break:break-all;min-height:70px}
+.qbox .kw{color:#c792ea}
+
+/* quiz */
+.qz{display:flex;flex-direction:column;gap:14px}
+.qq{padding:18px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.qq .qt{font-weight:700;margin-bottom:12px;line-height:1.5}
+.qo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qo button{font:inherit;text-align:left;font-size:13.5px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--txt);cursor:pointer;transition:.2s}
+.qo button:hover:not(:disabled){background:rgba(124,92,255,.15);border-color:rgba(124,92,255,.45)}
+.qo button.right{background:rgba(61,220,151,.15);border-color:var(--ok);animation:pop .4s}
+.qo button.wrong{background:rgba(255,93,115,.15);border-color:var(--bad);animation:shake .4s}
+.qo button:disabled{cursor:default}
+.qx{display:none;margin-top:10px;font-size:13px;color:var(--mut);line-height:1.6}
+.qq.done .qx{display:block;animation:fadeUp .3s}
+.score{font-size:54px;font-weight:800;font-family:var(--mono)}
+.ring{width:150px;height:150px}
+
+/* misc */
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;font-size:14px}
+.check input{margin-top:3px;accent-color:var(--violet);width:16px;height:16px}
+.toc{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:88vw;z-index:100;background:rgba(14,16,30,.97);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:20px;overflow-y:auto;backdrop-filter:blur(14px)}
+.toc.on{transform:none}
+.toc button{display:flex;gap:12px;width:100%;text-align:left;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:0;background:transparent;color:var(--mut);cursor:pointer}
+.toc button:hover{background:rgba(255,255,255,.05);color:var(--txt)}
+.toc button.on{background:rgba(124,92,255,.18);color:var(--txt)}
+.toc button .no{font-family:var(--mono);color:var(--sql);width:24px;flex:none}
+.scrim{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.modal-bg{position:fixed;inset:0;z-index:300;background:rgba(5,6,13,.65);display:none;place-items:center;backdrop-filter:blur(4px)}
+.modal-bg.on{display:grid}
+.modal{width:min(420px,90vw);background:#161a31;border:1px solid var(--line);border-radius:16px;padding:22px;animation:pop .35s}
+.modal .mt-ic{font-size:30px;margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);z-index:400;padding:10px 18px;border-radius:12px;background:#1d2240;border:1px solid var(--line);font-size:14px;opacity:0;transition:.35s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.sumc{padding:18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);position:relative;overflow:hidden}
+.sumc .L{font-size:44px;font-weight:800;line-height:1}
+.sumc .glow{position:absolute;width:140px;height:140px;border-radius:50%;filter:blur(45px);opacity:.35;right:-40px;bottom:-40px}
+.exch{display:flex;flex-wrap:wrap;gap:6px}
+.exch button{font:inherit;font-family:var(--mono);font-size:11.5px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c9cdea;cursor:pointer}
+.exch button:hover{background:rgba(242,145,17,.15);border-color:rgba(242,145,17,.4)}
+
+@media (max-width:980px){
+  .g2,.g3,.g-sim,.cover{grid-template-columns:1fr}
+  .g4{grid-template-columns:1fr 1fr}
+  .slide{padding:22px 16px 40px}
+  .top .meta,.hint{display:none}
+  .qo{grid-template-columns:1fr}
+  .cover-art{order:-1;max-width:460px}
+}
+@media (max-width:560px){.g4,.fgrid{grid-template-columns:1fr}.face.front .big{font-size:72px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+:root{--violet:#326ce5;--blue:#2457c5;--sql:#ff6a2b}
+.b1{background:#326ce5;opacity:.3}.b2{background:#ff6a2b;opacity:.16}.b3{background:#00c2a8;opacity:.14}
+.logo{background:linear-gradient(135deg,#326ce5,#ff6a2b);font-size:15px}
+.grad{background:linear-gradient(100deg,#8fb3ff 0%,#326ce5 35%,#4fe0c8 65%,#ffb35c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% 100%;animation:shine 8s linear infinite}
+.lect{display:flex;align-items:center;gap:12px;margin-top:22px;padding:10px 16px 10px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);width:fit-content;max-width:100%}
+.lect .lav{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,#326ce5,#ff6a2b)}
+.lect b{display:block;font-size:15px}.lect span{font-size:12.5px;color:var(--mut)}
+/* reference arch */
+.ref{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:stretch}
+.rc{border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:10px 8px;text-align:center;cursor:pointer;transition:.25s;position:relative}
+.rc:hover,.rc.on{border-color:#ff6a2b;transform:translateY(-3px);background:rgba(255,106,43,.08)}
+.rc .e{font-size:24px}.rc b{display:block;font-size:12.5px;margin-top:4px}.rc span{font-size:10.5px;color:var(--mut)}
+.pillar{padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.pillar .e{font-size:28px}.pillar b{display:block;margin:6px 0 4px}.pillar p{font-size:12.8px;color:var(--mut);line-height:1.55}
+.stepx{display:flex;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.stepx .n{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,#326ce5,#ff6a2b)}
+/* designer */
+.cfg{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow:auto;padding-right:4px}
+.cg{border-radius:12px;border:1px solid var(--line);background:rgba(10,12,24,.6);padding:10px 12px}
+.cg .h{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#ffb35c;margin-bottom:8px;display:flex;justify-content:space-between}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.fr:last-child{border-bottom:0}
+.fr .l{flex:1}.fr .l small{display:block;color:var(--mut);font-size:11px}
+.tg{width:44px;height:24px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--line);position:relative;cursor:pointer;flex:none;transition:.25s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.3s cubic-bezier(.2,.8,.2,1)}
+.tg.on{background:linear-gradient(135deg,#326ce5,#00c2a8)}.tg.on::after{left:22px}
+.sg{display:inline-flex;gap:3px;padding:3px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.sg button{font:inherit;font-size:11.5px;font-weight:700;color:var(--mut);background:transparent;border:0;padding:4px 8px;border-radius:7px;cursor:pointer}
+.sg button.on{background:#326ce5;color:#fff}
+.num{display:flex;align-items:center;gap:6px}.num input{width:64px;text-align:center;padding:5px 6px;font-size:13px}
+.num input[type=range]{width:110px;accent-color:#326ce5}
+.costbox{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,176,32,.4);background:rgba(255,176,32,.08)}
+.costbox b{font-family:var(--mono);font-size:24px;color:#ffd27a}
+/* diagram */
+.dg{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.dflow{display:flex;flex-direction:column;gap:6px}
+.dbx{border-radius:10px;border:1.5px solid var(--line);padding:7px 9px;font-size:12px;background:rgba(255,255,255,.04);text-align:center;transition:all .4s;position:relative;min-width:92px}
+.dbx b{display:block;font-size:12.5px}.dbx small{font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.dbx.off{opacity:.28;border-style:dashed;filter:grayscale(1)}
+.dbx.g{border-color:#3ddc97;box-shadow:0 0 0 1px rgba(61,220,151,.25)}.dbx.y{border-color:#ffd166;box-shadow:0 0 14px rgba(255,209,102,.25)}.dbx.r{border-color:#ff5d73;box-shadow:0 0 16px rgba(255,93,115,.45);animation:pulseO .8s infinite}
+.dbx.dead{border-color:#ff5d73;background:rgba(255,93,115,.2)}
+.azs{display:grid;gap:6px}
+.az{border-radius:10px;border:1.5px dashed rgba(50,108,229,.5);padding:6px;transition:.4s}
+.az.dead{border-color:#ff5d73;background:rgba(255,93,115,.12)}
+.az .t{font-size:10.5px;font-family:var(--mono);color:#8fb3ff;display:flex;justify-content:space-between}
+.pd{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;min-height:14px}
+.pd i{width:7px;height:7px;border-radius:2px;background:#326ce5}.pd i.s{background:#ffd166}.pd i.p{background:transparent;border:1px dashed #ff5d73}
+.arrow{color:#6a7199;text-align:center;font-size:14px;line-height:1}
+.util{height:4px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:4px;overflow:hidden}.util i{display:block;height:100%;width:0;transition:width .4s,background .4s}
+/* test */
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);flex-wrap:wrap}
+.seg button{font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);background:transparent;border:0;padding:7px 11px;border-radius:9px;cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,#ff6a2b,#ee4d2d);color:#fff}
+.kpis{display:grid;grid-template-columns:1.3fr .8fr repeat(6,1fr);gap:8px}
+.kpi{padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+.kpi span{font-size:10.5px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.05em}.kpi b{font-family:var(--mono);font-size:20px;line-height:1.3}.kpi i{font-style:normal;font-size:10.5px;color:var(--mut)}
+.clk{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,106,43,.45);background:linear-gradient(135deg,rgba(255,106,43,.15),rgba(238,77,45,.05))}.clk b{font-family:var(--mono);font-size:18px;display:block}
+.stt{display:grid;place-items:center;border-radius:12px;border:2px solid;font-weight:800;font-family:var(--mono);font-size:14px}.stt.blink{animation:pulseO .8s infinite}
+.pnl{border-radius:12px;border:1px solid var(--line);background:rgba(10,12,24,.75);padding:10px 12px}
+.pnl .pt{font-size:12px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pnl canvas{width:100%;height:auto;display:block}
+.lgd{font-weight:500;color:var(--mut);font-size:10.5px;display:inline-flex;gap:6px;align-items:center}.lgd i{display:inline-block;width:10px;height:3px;border-radius:2px}
+.prog2{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.prog2 i{display:block;height:100%;background:linear-gradient(90deg,#326ce5,#ff6a2b);width:0;transition:width .3s}
+.phase{display:flex;gap:4px;margin-top:6px}.phase div{flex:1;font-size:10px;text-align:center;padding:3px;border-radius:6px;background:rgba(255,255,255,.04);color:var(--mut);font-family:var(--mono)}
+.phase div.on{background:rgba(255,106,43,.25);color:#fff}
+/* report */
+.grade{font-family:var(--mono);font-weight:800;font-size:56px;width:110px;height:110px;border-radius:24px;display:grid;place-items:center;border:3px solid;animation:pop .6s}
+.g-A{color:#3ddc97;border-color:#3ddc97}.g-B{color:#8fb3ff;border-color:#8fb3ff}.g-C{color:#ffd166;border-color:#ffd166}.g-D{color:#ffb020;border-color:#ffb020}.g-E{color:#ff5d73;border-color:#ff5d73}
+.sb{display:grid;grid-template-columns:160px 1fr 60px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+.sb .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}.sb .bar i{display:block;height:100%;border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.sb b{font-family:var(--mono);text-align:right}
+.rec{display:flex;gap:10px;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.rec.bad{border-color:rgba(255,93,115,.4);background:rgba(255,93,115,.06)}.rec.ok{border-color:rgba(61,220,151,.35);background:rgba(61,220,151,.05)}
+.codeout{font-family:var(--mono);font-size:12px;word-break:break-all;background:#05060d;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#c3e88d}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.ref{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grid"></div><div id="syms"></div></div>
+<header class="top">
+  <div class="brand"><div class="logo">☁</div><span>Arsitektur Cloud &amp; DevOps</span></div>
+  <span class="meta">Pertemuan 12 · Studi Kasus &amp; Lab Arsitektur · Teknik Informatika UMA</span>
+  <div class="sp"></div><span class="counter" id="counter"></span>
+  <button class="btn sm" id="tocBtn">☰ Daftar Materi</button>
+</header>
+<main class="stage" id="stage">
+
+<!-- COVER -->
+<section class="slide" id="s-cover" data-title="Pembuka">
+  <div class="wrap cover">
+    <div>
+      <div class="pill a"><span class="live"></span><b>Pertemuan 12</b> · Arsitektur Cloud &amp; DevOps</div>
+      <h1 class="a">Arsitektur Cloud <span class="grad">di Dunia Nyata</span></h1>
+      <h2 class="a" style="font-weight:600;color:var(--mut);margin-top:12px">Studi kasus + <span style="color:var(--txt)">Lab: rancang, uji, dan nilai</span> arsitektur Anda sendiri</h2>
+      <p class="lead a" style="margin-top:14px">Anda adalah <b>Cloud Architect</b> sebuah marketplace yang akan menghadapi flash sale <b style="color:#ff6a2b">11.11</b>. Rancang konfigurasi server, jalankan uji beban dengan jutaan pengunjung simulasi, serangan bot, dan kegagalan infrastruktur, lalu dapatkan <b>nilai A–E</b> beserta rekomendasi perbaikan.</p>
+      <div class="lect a"><div class="lav">RM</div><div><b>Rizki Muliono, S.Kom, M.Kom</b><span>Teknik Informatika · Universitas Medan Area</span></div></div>
+      <div class="row a mt"><button class="btn pri" data-go="1">Mulai Belajar →</button><button class="btn org" data-go="s-design">🧪 Langsung ke Lab</button></div>
+    </div>
+    <div class="cover-art a">
+      <svg viewBox="0 0 520 440" xmlns="http://www.w3.org/2000/svg">
+        <g class="bob"><path d="M150 120 a60 60 0 0 1 110-30 a50 50 0 0 1 90 20 a45 45 0 0 1 10 90 h-210 a45 45 0 0 1 0-80z" fill="#151a33" stroke="#326ce5" stroke-width="3"/><text x="255" y="160" text-anchor="middle" fill="#8fb3ff" font-family="JetBrains Mono" font-size="15" font-weight="700">cloud region</text></g>
+        <g id="cvPods"></g>
+        <path d="M60 400 Q 260 330 460 400" stroke="#ff6a2b" stroke-width="2.5" fill="none" class="flowline"/>
+        <text x="260" y="430" text-anchor="middle" fill="#ffb35c" font-family="JetBrains Mono" font-size="13">400.000 req/detik @ 00:00 · 11.11</text>
+        <g class="bob bob2"><rect x="372" y="250" width="120" height="96" rx="16" fill="#151829" stroke="#3ddc97" stroke-width="2"/><text x="432" y="300" text-anchor="middle" fill="#3ddc97" font-family="JetBrains Mono" font-size="42" font-weight="800">A</text><text x="432" y="330" text-anchor="middle" fill="#9aa0c3" font-family="JetBrains Mono" font-size="11">grade</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- GOAL -->
+<section class="slide" id="s-goal" data-title="Tujuan & Alur Pertemuan">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">Capaian Pembelajaran</div><h2 class="a">Setelah pertemuan ini, Anda mampu…</h2></div>
+    <div class="g2">
+      <div class="col">
+        <div class="card obj a"><div class="n">1</div><div><h3>Menganalisis arsitektur cloud skala besar</h3><p class="mut small">Komponen, aliran trafik, dan alasan setiap lapisan ada.</p></div></div>
+        <div class="card obj a"><div class="n">2</div><div><h3>Merancang arsitektur dengan prinsip Well-Architected</h3><p class="mut small">Reliability, performance, security, cost, operational excellence.</p></div></div>
+        <div class="card obj a"><div class="n">3</div><div><h3>Menguji ketahanan rancangan</h3><p class="mut small">Uji beban, lonjakan pengunjung, serangan bot, dan chaos engineering.</p></div></div>
+        <div class="card obj a"><div class="n">4</div><div><h3>Mengevaluasi trade-off biaya vs ketahanan</h3><p class="mut small">Membaca hasil uji dan memperbaiki konfigurasi berdasarkan data.</p></div></div>
+      </div>
+      <div class="card a"><h3>🗺️ Peta Materi</h3><div class="agenda mt2" id="agenda"></div>
+        <div class="note v mt">🧪 Inti pertemuan ini adalah <b>Lab</b>: Designer → Uji 11.11 → Laporan &amp; nilai. Kerjakan berulang sampai mendapat nilai terbaik dengan biaya seefisien mungkin.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CASE -->
+<section class="slide" id="s-case" data-title="Studi Kasus: Arsitektur Marketplace">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">01 · Studi Kasus</div><h2 class="a">Arsitektur referensi marketplace saat flash sale</h2><p class="lead a">Pola umum yang dipakai marketplace besar (seperti Shopee, Tokopedia, Lazada) untuk melayani lonjakan trafik. <b>Klik setiap lapisan</b> untuk memahami perannya. <span class="small mut">(Arsitektur referensi yang disederhanakan, bukan arsitektur internal perusahaan tertentu.)</span></p></div>
+    <div class="ref a" id="refArch"></div>
+    <div class="g2 mt">
+      <div class="note v a" id="refInfo" style="min-height:110px">👆 Klik salah satu lapisan di atas.</div>
+      <div class="card a"><h3>📈 Karakteristik beban flash sale</h3><div class="small mut" style="line-height:1.7">• Trafik naik <b>10–20×</b> dalam hitungan detik tepat pukul 00:00<br>• Mayoritas request bersifat <b>baca</b> (lihat produk); <b>tulis</b> (checkout) kecil tetapi kritis<br>• Bot <i>scalper</i> berusaha memborong barang promo<br>• Satu komponen lemah (misal database) bisa menjatuhkan seluruh sistem (<i>cascading failure</i>)</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PILLARS -->
+<section class="slide" id="s-pillar" data-title="Prinsip Well-Architected">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">02 · Prinsip</div><h2 class="a">5 pilar arsitektur cloud yang baik</h2><p class="lead a">Kerangka yang dipakai AWS, Google Cloud, dan Azure (<i>Well-Architected Framework</i>). Penilaian di Lab mengikuti pilar-pilar ini.</p></div>
+    <div class="g3" style="grid-template-columns:repeat(5,1fr)">
+      <div class="pillar a"><div class="e">🛡️</div><b>Reliability</b><p>Sistem tetap melayani saat terjadi kegagalan: multi-AZ, redundansi, self-healing, autoscaling.</p></div>
+      <div class="pillar a"><div class="e">⚡</div><b>Performance</b><p>Respons cepat di bawah beban: CDN, cache, read replica, kapasitas yang cukup.</p></div>
+      <div class="pillar a"><div class="e">🔐</div><b>Security</b><p>Melindungi dari serangan: WAF, rate limiting, bot protection, prinsip least privilege.</p></div>
+      <div class="pillar a"><div class="e">💰</div><b>Cost Optimization</b><p>Membayar sesuai kebutuhan: autoscaling, ukuran instance yang tepat, menghindari over-provisioning.</p></div>
+      <div class="pillar a"><div class="e">🔭</div><b>Operational Excellence</b><p>Observability, alerting, otomatisasi rollback, dan runbook insiden.</p></div>
+    </div>
+    <div class="card mt a"><h3>⚖️ Trade-off adalah inti desain</h3><p class="small mut mt2" style="line-height:1.7">Menambah 300 server membuat sistem kuat tetapi boros. Terlalu hemat membuat sistem tumbang saat promo. Arsitek yang baik mencari <b>titik optimal</b>: cukup kuat untuk puncak trafik, cukup elastis untuk menghemat biaya saat sepi. Di Lab, <b>biaya ikut dinilai</b>.</p></div>
+  </div>
+</section>
+
+<!-- TUTORIAL -->
+<section class="slide" id="s-tut" data-title="Tutorial Lab & Rubrik Penilaian">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">03 · Tutorial</div><h2 class="a">Cara menggunakan Lab Arsitektur</h2></div>
+    <div class="g2">
+      <div class="col">
+        <div class="stepx a"><div class="n">1</div><div><b>Isi identitas</b><p class="small mut">Nama, NIM, dan kelompok di halaman Designer (tercantum di kode hasil).</p></div></div>
+        <div class="stepx a"><div class="n">2</div><div><b>Rancang konfigurasi</b><p class="small mut">Atur edge (CDN/WAF), compute (pod, node, autoscaling, AZ), data (cache, database, replica), dan resiliensi (queue, circuit breaker, monitoring). Diagram &amp; estimasi biaya berubah langsung.</p></div></div>
+        <div class="stepx a"><div class="n">3</div><div><b>Pilih skenario &amp; jalankan uji</b><p class="small mut">Hari biasa · Flash sale 11.11 · Flash sale + chaos (AZ mati, serangan bot, bug deploy, DB lambat).</p></div></div>
+        <div class="stepx a"><div class="n">4</div><div><b>Baca laporan</b><p class="small mut">Nilai per pilar, grafik, dan rekomendasi otomatis tentang komponen yang menjadi bottleneck.</p></div></div>
+        <div class="stepx a"><div class="n">5</div><div><b>Iterasi &amp; kumpulkan</b><p class="small mut">Perbaiki konfigurasi, uji ulang, lalu salin <b>kode hasil</b> + YAML konfigurasi untuk dikumpulkan ke dosen.</p></div></div>
+      </div>
+      <div class="col">
+        <div class="card a" style="padding:0;overflow:hidden"><table class="tbl"><thead><tr><th>Aspek penilaian</th><th>Bobot</th><th>Nilai penuh jika…</th></tr></thead><tbody>
+          <tr><td><b>🟢 Ketersediaan</b></td><td class="mono">30</td><td class="small">≥ 99,5% request pengguna sukses</td></tr>
+          <tr><td><b>🛒 Pesanan</b></td><td class="mono">20</td><td class="small">≥ 99% checkout berhasil</td></tr>
+          <tr><td><b>⚡ Latensi</b></td><td class="mono">15</td><td class="small">p95 saat puncak ≤ 300 ms</td></tr>
+          <tr><td><b>🔐 Keamanan</b></td><td class="mono">10</td><td class="small">≤ 5% trafik bot mencapai server</td></tr>
+          <tr><td><b>🛡️ Resiliensi</b></td><td class="mono">10</td><td class="small">error rendah saat insiden (chaos)</td></tr>
+          <tr><td><b>💰 Efisiensi biaya</b></td><td class="mono">15</td><td class="small">biaya rata-rata ≤ $45/jam (nol jika ≥ $120), dikalikan tingkat ketersediaan</td></tr>
+        </tbody></table></div>
+        <div class="card a tight"><div class="row" style="gap:6px"><span class="grade g-A" style="width:46px;height:46px;font-size:22px;border-radius:12px">A</span><span class="small">≥ 88</span><span class="grade g-B" style="width:46px;height:46px;font-size:22px;border-radius:12px">B</span><span class="small">70–87</span><span class="grade g-C" style="width:46px;height:46px;font-size:22px;border-radius:12px">C</span><span class="small">55–69</span><span class="grade g-D" style="width:46px;height:46px;font-size:22px;border-radius:12px">D</span><span class="small">40–54</span><span class="grade g-E" style="width:46px;height:46px;font-size:22px;border-radius:12px">E</span><span class="small">&lt; 40</span></div></div>
+        <div class="note small a">⚠️ Lab ini adalah <b>simulasi</b> berbasis model kapasitas yang disederhanakan untuk pembelajaran. Uji beban/penetrasi terhadap server sungguhan hanya boleh dilakukan pada sistem milik sendiri atau dengan izin tertulis.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DESIGNER -->
+<section class="slide" id="s-design" data-title="LAB 1 · Architecture Designer">
+  <div class="wrap" style="max-width:1320px">
+    <div class="head row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px"><div><div class="kicker a">04 · Lab 1</div><h2 class="a">🧩 Architecture Designer</h2></div>
+      <div class="row a"><span class="small mut">Preset:</span><button class="btn sm" data-pre="min">💸 Minimalis</button><button class="btn sm" data-pre="start">🚀 Startup</button><button class="btn sm" data-pre="ent">🏦 Enterprise (boros)</button></div></div>
+    <div class="g2" style="grid-template-columns:1fr 1.05fr;gap:14px">
+      <div class="cfg a" id="cfgPanel"></div>
+      <div class="col a" style="gap:10px">
+        <div class="card tight"><div class="fgrid" style="grid-template-columns:1.3fr 1fr .8fr;gap:8px"><div><label class="lb">Nama</label><input class="in" id="idNama" placeholder="Nama mahasiswa"></div><div><label class="lb">NIM</label><input class="in" id="idNim" placeholder="NIM"></div><div><label class="lb">Kelompok</label><input class="in" id="idKel" placeholder="mis. A3"></div></div></div>
+        <div class="costbox"><div><div class="small mut">Estimasi biaya awal (sebelum autoscaling)</div><div class="small mut" id="costDetail"></div></div><b id="costNow">$0/jam</b></div>
+        <div class="pnl"><div class="pt">🗺 Diagram arsitektur Anda</div><div id="dgDesign"></div></div>
+        <div class="row"><button class="btn org" data-go="s-test">▶ Lanjut ke Uji 11.11 →</button><button class="btn sm" id="yamlBtn">📄 Lihat YAML konfigurasi</button></div>
+        <pre class="codeout" id="yamlOut" style="display:none;max-height:220px;overflow:auto;white-space:pre"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEST -->
+<section class="slide" id="s-test" data-title="LAB 2 · Uji Beban & Serangan 11.11">
+  <div class="wrap" style="max-width:1340px">
+    <div class="head" style="margin-bottom:10px"><div class="kicker a">05 · Lab 2</div><h2 class="a">🔥 Uji ketahanan: Flash Sale <span style="color:#ff6a2b">11.11</span></h2></div>
+    <div class="card a tight"><div class="row" style="gap:14px;flex-wrap:wrap">
+      <div><div class="lb">Skenario</div><div class="seg" id="scn"><button data-s="normal">☀️ Hari biasa</button><button data-s="flash">🔥 Flash sale 11.11</button><button data-s="chaos" class="on">💥 Flash sale + chaos</button></div></div>
+      <div><div class="lb">Kecepatan</div><div class="seg" id="spd"><button data-v="2">2×</button><button data-v="5" class="on">5×</button><button data-v="15">15×</button></div></div>
+      <div class="sp"></div>
+      <button class="btn org" id="runBtn">▶ Jalankan uji</button><button class="btn sm" id="instBtn">⏭ Hasil instan</button><button class="btn ghost sm" id="rstBtn">↺</button>
+    </div>
+    <div class="prog2 mt2"><i id="progT"></i></div><div class="phase" id="phase"></div></div>
+    <div class="kpis mt2 a">
+      <div class="clk"><span class="small mut">Waktu (WIB)</span><b id="tClock">10 Nov 23:55:00</b></div>
+      <div class="stt" id="tStat">● SIAP</div>
+      <div class="kpi"><span>Pengunjung</span><b id="kU">0</b><i>req/detik</i></div>
+      <div class="kpi"><span>Bot</span><b id="kB">0</b><i id="kBo">0 lolos</i></div>
+      <div class="kpi"><span>Sukses</span><b id="kS">-</b><i>request pengguna</i></div>
+      <div class="kpi"><span>p95</span><b id="kL">-</b><i>ms</i></div>
+      <div class="kpi"><span>Pods / Nodes</span><b id="kP">0</b><i id="kN">0 node</i></div>
+      <div class="kpi"><span>Biaya</span><b id="kC">$0</b><i>per jam</i></div>
+    </div>
+    <div class="g2 mt2" style="grid-template-columns:1.1fr 1fr;gap:10px">
+      <div class="col" style="gap:10px">
+        <div class="g2" style="gap:10px">
+          <div class="pnl a"><div class="pt">📊 Trafik vs dilayani <span class="lgd"><i style="background:#ff6a2b"></i>pengguna <i style="background:#ff5d73"></i>bot <i style="background:#3ddc97"></i>sukses</span></div><canvas id="ch1" width="420" height="160"></canvas></div>
+          <div class="pnl a"><div class="pt">⏱ p95 latency (ms) <span class="lgd"><i style="background:#ffd166"></i>SLO 300</span></div><canvas id="ch2" width="420" height="160"></canvas></div>
+          <div class="pnl a"><div class="pt">❌ Error rate (%)</div><canvas id="ch3" width="420" height="160"></canvas></div>
+          <div class="pnl a"><div class="pt">⚙️ Utilisasi <span class="lgd"><i style="background:#8fb3ff"></i>app <i style="background:#c792ea"></i>DB</span></div><canvas id="ch4" width="420" height="160"></canvas></div>
+        </div>
+      </div>
+      <div class="col" style="gap:10px">
+        <div class="pnl a"><div class="pt">🗺 Arsitektur saat diuji <span class="small mut">hijau &lt;70% · kuning &lt;95% · merah overload</span></div><div id="dgTest"></div></div>
+        <div class="pnl a"><div class="pt">📜 Event log</div><div class="console" id="evLog" style="height:170px;font-size:11.3px"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section class="slide" id="s-report" data-title="LAB 3 · Laporan & Nilai">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">06 · Lab 3</div><h2 class="a">📋 Laporan hasil uji &amp; nilai</h2></div>
+    <div id="repEmpty" class="card a"><p class="mut">Belum ada hasil. Jalankan uji di halaman <b>Lab 2</b> terlebih dahulu.</p><button class="btn org mt2" data-go="s-test">▶ Ke Lab 2</button></div>
+    <div id="rep" style="display:none">
+      <div class="g2" style="grid-template-columns:auto 1fr;gap:20px;align-items:center">
+        <div class="grade" id="rGrade">A</div>
+        <div><h3 id="rTitle" style="font-size:20px"></h3><div class="small mut" id="rSub"></div><div class="mt2" id="rBars"></div></div>
+      </div>
+      <div class="g2 mt" style="gap:14px">
+        <div class="col"><h3>🩺 Diagnosis &amp; rekomendasi</h3><div class="col" id="rRec" style="gap:6px"></div></div>
+        <div class="col">
+          <div class="g2" style="gap:8px" id="rStats"></div>
+          <div class="card tight"><b class="small">🔑 Kode hasil (kumpulkan ke dosen)</b><div class="codeout mt2" id="rCode"></div><div class="row mt2"><button class="btn sm pri" id="cpCode">Salin kode</button><button class="btn sm" id="cpRep">Salin laporan teks</button><button class="btn sm" data-go="s-design">✏️ Perbaiki konfigurasi</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt a"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏁 Riwayat percobaan (di browser ini)</h3><button class="btn ghost sm" id="hClr">Hapus riwayat</button></div>
+      <div class="tblwrap mt2"><table class="tbl"><thead><tr><th>#</th><th>Waktu</th><th>Nama/NIM</th><th>Skenario</th><th>Skor</th><th>Grade</th><th>Sukses</th><th>p95</th><th>Bot lolos</th><th>Biaya/jam</th></tr></thead><tbody id="hist"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- VERIFY + TASK -->
+<section class="slide" id="s-end" data-title="Verifikasi Kode, Kuis & Tugas">
+  <div class="wrap">
+    <div class="head"><div class="kicker a">07 · Penutup</div><h2 class="a">Tugas, verifikasi nilai &amp; kuis</h2></div>
+    <div class="g2">
+      <div class="col">
+        <div class="card a"><h3>📝 Tugas Studi Kasus</h3>
+          <div class="small mt2" style="line-height:1.8">
+            1. Rancang arsitektur untuk skenario <b>Flash sale + chaos</b> dengan target <b>grade A</b>.<br>
+            2. Lakukan minimal <b>3 iterasi</b>; catat perubahan &amp; alasannya (mis. "menambah read replica karena DB 140%").<br>
+            3. Bandingkan <b>biaya vs nilai</b>: cari konfigurasi termurah yang tetap grade A/B.<br>
+            4. Gambar ulang arsitektur final (draw.io/Excalidraw) dan jelaskan setiap komponen.<br>
+            5. Kumpulkan: laporan PDF + <b>kode hasil</b> + YAML konfigurasi.</div></div>
+        <div class="card a"><h3>🔍 Verifikasi kode hasil (untuk dosen)</h3><textarea class="in" id="vIn" rows="3" placeholder="Tempel kode hasil mahasiswa di sini…"></textarea><button class="btn sm pri mt2" id="vBtn">Verifikasi</button><div class="mt2" id="vOut"></div>
+          <div class="small mut mt2">Kode berisi identitas, skor, skenario, dan sidik konfigurasi dengan checksum, sehingga perubahan manual pada kode akan terdeteksi (pengaman sederhana, bukan enkripsi).</div></div>
+      </div>
+      <div class="col"><div class="qz" id="quiz"></div>
+        <div class="lect"><div class="lav">RM</div><div><b>Rizki Muliono, S.Kom, M.Kom</b><span>Dosen Pengampu · Teknik Informatika · Universitas Medan Area</span></div></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="nav">
+  <button class="btn sm" id="prevBtn">← Sebelumnya</button>
+  <div class="prog" id="prog"><i id="progBar"></i></div>
+  <span class="hint"><kbd>←</kbd> <kbd>→</kbd> navigasi</span>
+  <button class="btn sm pri" id="nextBtn">Berikutnya →</button>
+</footer>
+<div class="scrim" id="scrim"></div>
+<aside class="toc" id="toc"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Daftar Materi</h3><button class="btn sm ghost" id="tocClose">✕</button></div><div id="tocList"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(m){const t=$('#toast');t.innerHTML=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2400)}
+const fmtN=n=>n>=1e6?(n/1e6).toFixed(2)+' jt':n>=1e3?(n/1e3).toFixed(n>=1e5?0:1)+' rb':Math.round(n)+'';
+(()=>{const s=['CDN','WAF','HPA','multi-AZ','read replica','Redis','queue','p95','SLO','99.9%','chaos'];const b=$('#syms');for(let i=0;i<16;i++){const d=document.createElement('div');d.className='sym';d.textContent=s[i%s.length];d.style.left=Math.random()*100+'%';d.style.animationDuration=22+Math.random()*26+'s';d.style.animationDelay=-Math.random()*40+'s';d.style.fontSize=14+Math.random()*14+'px';b.appendChild(d)}})();
+(()=>{let h='';for(let i=0;i<18;i++){const x=150+(i%6)*38,y=220+Math.floor(i/6)*34;h+=`<rect x="${x}" y="${y}" width="30" height="24" rx="6" fill="${i%4?'rgba(50,108,229,.4)':'rgba(255,106,43,.45)'}" stroke="${i%4?'#326ce5':'#ff6a2b'}"><animate attributeName="opacity" values="1;.4;1" dur="${1.5+(i%5)*.4}s" repeatCount="indefinite"/></rect>`}$('#cvPods').innerHTML=h})();
+
+/* ===== reference architecture ===== */
+(()=>{const R=[['🌐','DNS + Global LB','geo routing','Mengarahkan pengguna ke region/data center terdekat dan sehat (GeoDNS, Anycast). Jika satu region bermasalah, trafik dipindahkan.'],['🚀','CDN','cache di edge','Menyajikan gambar, CSS, JS, bahkan halaman produk dari server edge dekat pengguna. Saat flash sale, <b>50–70% request</b> tidak perlu sampai ke server origin.'],['🛡️','WAF + Bot Mgmt','filter serangan','Web Application Firewall memblokir SQL injection/XSS; bot management + rate limiting menahan bot scalper dan DDoS layer 7.'],['🚦','Waiting Room','antrean virtual','Membatasi jumlah pengguna yang masuk ke checkout; sisanya menunggu di halaman antrean. Lebih baik antre daripada error.'],['⚖️','Load Balancer + Ingress','pembagi beban','Membagi request ke banyak instance aplikasi di beberapa Availability Zone; health check membuang instance yang sakit.'],['☸️','Kubernetes (multi-AZ)','microservices','Service produk, keranjang, checkout, pembayaran berjalan sebagai pod. HPA + Cluster Autoscaler menambah kapasitas otomatis; pre-scaling sebelum event.'],['📨','Message Queue','Kafka/RabbitMQ','Checkout diproses asinkron: pesanan diterima cepat lalu diproses bertahap, sehingga database tidak diserbu tulisan bersamaan.'],['⚡','Cache','Redis cluster','Menyimpan data panas (detail produk, stok, sesi) di memori. Mengurangi beban database hingga 80–90%.'],['🗄️','Database','primary + replicas','Primary menangani tulis; read replica menangani baca. Connection pool membatasi koneksi; sharding untuk skala sangat besar.'],['🔁','Circuit Breaker','resiliensi','Jika service lain lambat, request dihentikan cepat (fail fast) dan memakai fallback, sehingga kegagalan tidak menjalar ke seluruh sistem.'],['🔭','Observability','metrics/logs/traces','Prometheus, Grafana, tracing, dan alert. Tim SRE memantau "war room"; rollback otomatis saat error naik.'],['🧯','Chaos Engineering','uji kegagalan','Sengaja mematikan server/zone sebelum event (game day) untuk membuktikan sistem tahan uji.'],['☁️','Multi-AZ / Region','redundansi','Menyebar server ke 2–3 Availability Zone (pusat data terpisah). Satu AZ mati, layanan tetap berjalan.'],['💰','FinOps','kontrol biaya','Autoscaling turun setelah event, spot instance untuk beban non-kritis, dan anggaran per layanan.']];
+ $('#refArch').innerHTML=R.map((r,i)=>`<div class="rc" data-i="${i}"><div class="e">${r[0]}</div><b>${r[1]}</b><span>${r[2]}</span></div>`).join('');
+ $('#refArch').onclick=e=>{const c=e.target.closest('.rc');if(!c)return;$$('#refArch .rc').forEach(x=>x.classList.toggle('on',x===c));const r=R[+c.dataset.i];const n=$('#refInfo');n.innerHTML=`<b>${r[0]} ${r[1]}</b><br>${r[3]}`;n.style.animation='none';void n.offsetWidth;n.style.animation='fadeUp .35s'}})();
+
+/* ===== CONFIG ===== */
+const NT={S:{pods:4,price:.10,l:'S (2 vCPU · 4 pod)'},M:{pods:8,price:.19,l:'M (4 vCPU · 8 pod)'},L:{pods:16,price:.36,l:'L (8 vCPU · 16 pod)'}};
+const DBS={S:{cap:6000,price:.5},M:{cap:18000,price:1.3},L:{cap:45000,price:3.2},XL:{cap:90000,price:6.4}};
+const CACHE={none:{hit:0,price:0},single:{hit:.7,price:.35},cluster:{hit:.88,price:1.1}};
+const PRESET={min:{az:1,cdn:0,waf:0,rate:0,wr:0,wrCap:150,minPods:4,maxPods:8,hpa:0,target:70,nodeType:'S',nodes:2,maxNodes:2,ca:0,pre:0,cache:'none',db:'S',rep:0,pool:0,queue:0,cb:0,mon:0},
+ start:{az:2,cdn:1,waf:0,rate:1,wr:0,wrCap:150,minPods:6,maxPods:60,hpa:1,target:70,nodeType:'M',nodes:2,maxNodes:10,ca:1,pre:0,cache:'single',db:'M',rep:1,pool:1,queue:0,cb:0,mon:1},
+ ent:{az:3,cdn:1,waf:1,rate:1,wr:0,wrCap:150,minPods:300,maxPods:400,hpa:0,target:70,nodeType:'L',nodes:25,maxNodes:30,ca:1,pre:0,cache:'cluster',db:'XL',rep:4,pool:1,queue:1,cb:1,mon:1}};
+let C={...PRESET.start};
+try{const s=JSON.parse(localStorage.getItem('acd12-cfg')||'null');if(s)C={...C,...s}}catch(e){}
+const FIELDS=[
+ ['🌍 Edge & Keamanan',[['cdn','tg','CDN','sajikan konten statis dari edge (±55% trafik)'],['waf','tg','WAF + Bot Management','blokir ±95% bot & serangan'],['rate','tg','Rate limiting per IP','tahan ±70% bot, ada sedikit false positive'],['wr','tg','Virtual Waiting Room','antrekan pengguna saat beban melebihi batas'],['wrCap','num','Batas waiting room (rb req/dtk)','',50,400,10]]],
+ ['☸️ Compute (Kubernetes)',[['az','sg','Availability Zone','redundansi pusat data',[1,2,3]],['nodeType','sg','Tipe node','',['S','M','L']],['nodes','num','Node awal','',1,60,1],['maxNodes','num','Node maksimum','batas Cluster Autoscaler',1,80,1],['ca','tg','Cluster Autoscaler','tambah node saat Pod pending (±60 dtk)'],['minPods','num','Pod minimum','',1,300,1],['maxPods','num','Pod maksimum','',1,400,1],['hpa','tg','HPA','autoscale pod berdasarkan CPU'],['target','sg','Target CPU HPA','',[50,60,70,80]],['pre','tg','Pre-scaling 23:55','naikkan pod & node sebelum 00:00']]],
+ ['🗄️ Data',[['cache','sg','Cache Redis','',['none','single','cluster']],['db','sg','Ukuran DB primary','',['S','M','L','XL']],['rep','num','Read replica','',0,6,1],['pool','tg','Connection pooling','cegah "too many connections"']]],
+ ['🛡️ Resiliensi & Operasional',[['queue','tg','Message queue checkout','proses pesanan asinkron'],['cb','tg','Circuit breaker + timeout','cegah cascading failure'],['mon','tg','Monitoring + auto-rollback','deteksi & rollback otomatis ±60 dtk']]]];
+function renderCfg(){$('#cfgPanel').innerHTML=FIELDS.map(g=>`<div class="cg"><div class="h">${g[0]}</div>${g[1].map(f=>{const[k,t,l,d,a,b,s]=f;let ctl='';
+  if(t==='tg')ctl=`<div class="tg ${C[k]?'on':''}" data-k="${k}"></div>`;
+  else if(t==='sg')ctl=`<div class="sg" data-k="${k}">${a.map(v=>`<button data-v="${v}" class="${String(C[k])===String(v)?'on':''}">${k==='cache'?{none:'tidak',single:'single',cluster:'cluster'}[v]:k==='target'?v+'%':v}</button>`).join('')}</div>`;
+  else ctl=`<div class="num"><input type="range" min="${a}" max="${b}" step="${s}" value="${C[k]}" data-k="${k}"><input class="in" type="number" min="${a}" max="${b}" value="${C[k]}" data-k="${k}"></div>`;
+  return`<div class="fr"><div class="l">${l}${d?`<small>${d}</small>`:''}</div>${ctl}</div>`}).join('')}</div>`).join('');}
+function cost(c,nodes,reps){const n=nodes??c.nodes;return n*NT[c.nodeType].price*10+DBS[c.db].price*(1+(reps??c.rep))*2+CACHE[c.cache].price*3+(c.cdn?2.5:0)+(c.waf?2:0)+(c.rate?.3:0)+(c.wr?1:0)+(c.queue?1.2:0)+(c.mon?1:0)+(c.az>1?1.5*(c.az-1):0)}
+function saveCfg(){try{localStorage.setItem('acd12-cfg',JSON.stringify(C))}catch(e){}}
+function onCfg(){if(C.maxPods<C.minPods)C.maxPods=C.minPods;if(C.maxNodes<C.nodes)C.maxNodes=C.nodes;saveCfg();const c=cost(C);$('#costNow').textContent='$'+c.toFixed(1)+'/jam';
+ $('#costDetail').textContent=`${C.nodes} node ${C.nodeType} · DB ${C.db}+${C.rep} replica · kapasitas awal ±${fmtN(Math.min(C.minPods,C.nodes*NT[C.nodeType].pods)*1500)} req/dtk dinamis`;
+ drawDiagram($('#dgDesign'),null);$('#yamlOut').textContent=yaml()}
+$('#cfgPanel').addEventListener('click',e=>{const t=e.target.closest('.tg');if(t){C[t.dataset.k]=C[t.dataset.k]?0:1;t.classList.toggle('on');onCfg();return}const b=e.target.closest('.sg button');if(b){const k=b.parentElement.dataset.k;let v=b.dataset.v;C[k]=/^\d+$/.test(v)?+v:v;$$('button',b.parentElement).forEach(x=>x.classList.toggle('on',x===b));onCfg()}});
+$('#cfgPanel').addEventListener('input',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;let v=+i.value;if(isNaN(v))return;C[k]=v;$$(`input[data-k="${k}"]`).forEach(x=>{if(x!==i)x.value=v});onCfg()});
+$$('[data-pre]').forEach(b=>b.onclick=()=>{C={...PRESET[b.dataset.pre]};renderCfg();onCfg();toast('Preset dimuat: '+b.textContent)});
+$('#yamlBtn').onclick=()=>{const y=$('#yamlOut');y.style.display=y.style.display==='none'?'block':'none'};
+['idNama','idNim','idKel'].forEach(id=>{const el=$('#'+id);try{el.value=localStorage.getItem('acd12-'+id)||''}catch(e){}el.addEventListener('input',()=>{try{localStorage.setItem('acd12-'+id,el.value)}catch(e){}})});
+function yaml(){return`# arsitektur-11-11.yaml  (dibuat di Lab Pertemuan 12)
+edge:
+  cdn: ${!!C.cdn}
+  waf_bot_management: ${!!C.waf}
+  rate_limit_per_ip: ${!!C.rate}
+  waiting_room: { enabled: ${!!C.wr}, max_rps: ${C.wrCap}000 }
+compute:
+  availability_zones: ${C.az}
+  node_pool: { type: ${C.nodeType}, initial: ${C.nodes}, max: ${C.maxNodes}, cluster_autoscaler: ${!!C.ca} }
+  deployment_app:
+    min_replicas: ${C.minPods}
+    max_replicas: ${C.maxPods}
+    hpa: { enabled: ${!!C.hpa}, target_cpu: ${C.target}% }
+    pre_scaling_before_event: ${!!C.pre}
+data:
+  cache_redis: ${C.cache}
+  database: { primary: ${C.db}, read_replicas: ${C.rep}, connection_pool: ${!!C.pool} }
+resilience:
+  checkout_queue: ${!!C.queue}
+  circuit_breaker: ${!!C.cb}
+  monitoring_auto_rollback: ${!!C.mon}
+estimated_cost_per_hour_usd: ${cost(C).toFixed(1)}`}
+
+/* ===== DIAGRAM ===== */
+function cls(u,on=true){if(!on)return'off';return u==null?'':u>=1?'r':u>=.7?'y':'g'}
+function ub(u,on=true){if(!on||u==null)return'';const p=Math.min(100,u*100);return`<div class="util"><i style="width:${p}%;background:${u>=1?'#ff5d73':u>=.7?'#ffd166':'#3ddc97'}"></i></div>`}
+function drawDiagram(el,S){const c=S?S.c:C;const m=S?S.m:{};const azDead=S?S.azDead:-1;
+ const edge=[['cdn','🚀 CDN',c.cdn,m.cdnU],['waf','🛡️ WAF',c.waf,m.wafU],['rate','🚧 Rate limit',c.rate,null],['wr','🚦 Waiting room',c.wr,m.wrU]];
+ const azN=c.az;const pods=S?S.ready:Math.min(c.minPods,c.nodes*NT[c.nodeType].pods);const st=S?S.starting.length:0,pend=S?S.pending:0;const nodes=S?S.nodes:c.nodes;
+ let azs='';for(let a=0;a<azN;a++){const dead=a===azDead;const pp=dead?0:Math.round(pods/Math.max(1,azN-(azDead>=0?1:0)));const ns=dead?0:Math.round(nodes/Math.max(1,azN-(azDead>=0?1:0)));
+  azs+=`<div class="az ${dead?'dead':''}"><div class="t"><span>AZ-${'abc'[a]}${dead?' ✕ MATI':''}</span><span>${ns} node</span></div><div class="pd">${'<i></i>'.repeat(Math.min(60,pp))}${a===0?'<i class="s"></i>'.repeat(Math.min(20,st))+'<i class="p"></i>'.repeat(Math.min(20,pend)):''}${pp>60?`<span class="small mut">+${pp-60}</span>`:''}</div></div>`}
+ el.innerHTML=`<div class="dg"><div class="dflow"><div class="dbx"><b>👥 Pengguna</b><small>${S?fmtN(m.users||0)+'/dtk':'internet'}</small></div><div class="dbx ${S&&m.bots?'r':''}" style="${S&&m.bots?'':'opacity:.5'}"><b>🤖 Bot</b><small>${S?fmtN(m.bots||0)+'/dtk':'penyerang'}</small></div></div>
+ <div class="dflow"><div class="row" style="gap:6px;justify-content:center">${edge.map(e=>`<div class="dbx ${cls(e[3],e[2])}"><b>${e[1]}</b><small>${e[2]?(S&&e[0]==='waf'?fmtN(m.blocked||0)+' blokir':'aktif'):'tidak ada'}</small>${ub(e[3],e[2])}</div>`).join('')}</div>
+  <div class="arrow">▼</div><div class="dbx ${cls(m.appU)}"><b>⚖️ Load Balancer → ☸️ App pods (${pods}${S?` ready · ${st} starting · ${pend} pending`:''})</b><small>HPA ${c.hpa?'on '+c.minPods+'–'+c.maxPods:'off'} · node ${c.nodeType} ${nodes}/${c.maxNodes}${c.ca?' · CA':''}${c.pre?' · pre-scale':''}</small>${ub(m.appU)}
+   <div class="azs mt2" style="grid-template-columns:repeat(${azN},1fr)">${azs}</div></div>
+  <div class="arrow">▼</div><div class="row" style="gap:6px;justify-content:center"><div class="dbx ${cls(m.qU,c.queue)}"><b>📨 Queue</b><small>${c.queue?(S?fmtN(m.backlog||0)+' antre':'checkout async'):'tidak ada'}</small>${ub(m.qU,c.queue)}</div><div class="dbx ${cls(m.cacheU,c.cache!=='none')}"><b>⚡ Redis</b><small>${c.cache==='none'?'tidak ada':c.cache+' · hit '+Math.round(CACHE[c.cache].hit*100)+'%'}</small>${ub(m.cacheU,c.cache!=='none')}</div><div class="dbx ${cls(m.cbU,c.cb)}"><b>🔁 Circuit br.</b><small>${c.cb?(S&&m.cbOpen?'OPEN (fail fast)':'closed'):'tidak ada'}</small></div></div>
+  <div class="arrow">▼</div><div class="row" style="gap:6px;justify-content:center"><div class="dbx ${cls(m.dbU)}"><b>🗄️ DB primary ${c.db}</b><small>${S?Math.round((m.dbU||0)*100)+'% · ':''}${c.pool?'pool':'no pool'}</small>${ub(m.dbU)}</div>${c.rep?`<div class="dbx ${cls(m.repU)}"><b>📚 ${c.rep}× replica</b><small>${S?Math.round((m.repU||0)*100)+'%':'baca'}</small>${ub(m.repU)}</div>`:'<div class="dbx off"><b>📚 replica</b><small>0</small></div>'}<div class="dbx ${c.mon?'':'off'}"><b>🔭 Monitoring</b><small>${c.mon?'auto-rollback':'tidak ada'}</small></div></div>
+ </div><div></div></div>`}
+
+/* ===== SIMULATION ===== */
+const DT=5,T0=-300,T1=1500,PER_POD=1500,PPS=1;let S=null,scen='chaos',speed=5,running=false,timer=null;
+function traffic(t,sc){if(sc==='normal')return 22000+14000*Math.sin((t+300)/500)+(Math.random()-.5)*2000;let r;if(t<-120)r=25000;else if(t<0)r=25000+55000*Math.pow((t+120)/120,2);else if(t<40)r=80000+320000*(t/40);else r=80000+320000*Math.exp(-(t-40)/360);return r*(1+(Math.random()-.5)*.05)}
+const CHAOS=[{k:'az',t0:300,t1:540,l:'💥 AZ-a mati'},{k:'bot',t0:540,t1:780,l:'🤖 Serangan bot 250 rb/dtk'},{k:'bug',t0:900,t1:1200,l:'🐛 Deploy checkout bermasalah'},{k:'dbslow',t0:1080,t1:1260,l:'🐢 DB lambat'}];
+function ev(t,c='c-mut'){const d=document.createElement('div');d.className='ln '+c;d.textContent=`[${clock(S.t).slice(7,12)}] ${t}`;const L=$('#evLog');L.appendChild(d);while(L.children.length>150)L.firstChild.remove();L.scrollTop=L.scrollHeight}
+function clock(t){const s=((86400+t)%86400+86400)%86400;const d=t>=0?'11 Nov':'10 Nov';return`${d} ${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function init(){const c={...C};const pp=NT[c.nodeType].pods;const ready=Math.min(c.minPods,c.nodes*pp);
+ S={c,t:T0,sc:scen,ready,starting:[],pending:Math.max(0,c.minPods-ready),desired:c.minPods,minNow:c.minPods,lastUp:-1e9,nodes:c.nodes,prov:[],azDead:-1,azSaved:null,backlog:0,bugOn:false,bugFix:0,
+  h:{u:[],b:[],ok:[],lat:[],err:[],appU:[],dbU:[]},tot:{legit:0,ok:0,ord:0,ordOk:0,bot:0,botO:0,cost:0,ticks:0,latPeak:[],chaosErr:[],queued:0,errTicks:0},m:{},issues:new Set(),done:false,fired:new Set(),preDone:false};
+ $('#evLog').innerHTML='';ev(`Mulai uji "${({normal:'Hari biasa',flash:'Flash sale 11.11',chaos:'Flash sale + chaos'})[scen]}" · ${c.az} AZ · ${ready} pod · ${c.nodes} node ${c.nodeType}`,'c-req');draw()}
+function step(){const c=S.c,t=S.t,pp=NT[c.nodeType].pods;const m={};
+ // chaos
+ const act=k=>S.sc==='chaos'&&CHAOS.some(x=>x.k===k&&t>=x.t0&&t<x.t1);
+ if(S.sc==='chaos')CHAOS.forEach(x=>{if(t===x.t0){ev(x.l,'c-err');if(x.k==='az'){S.azDead=0;if(c.az===1){S.azSaved={nodes:S.nodes};S.lostAll=S.ready+S.starting.length;S.nodes=0;S.pending+=S.ready+S.starting.length;S.ready=0;S.starting=[];S.prov=[];ev('🔴 Hanya 1 AZ, seluruh cluster tidak tersedia!','c-err');S.issues.add('singleAZ')}else{const lostN=Math.round(S.nodes/c.az);const f=lostN/S.nodes;S.nodes-=lostN;const l=Math.round(S.ready*f);S.ready-=l;S.pending+=l;ev(`${lostN} node di AZ-a hilang → ${l} pod dijadwalkan ulang ke AZ lain`,'c-warn')}}
+   if(x.k==='bug'){S.bugOn=true;S.bugFix=t+(c.mon?60:240);ev(c.mon?'Monitoring mendeteksi lonjakan error 5xx…':'Tidak ada monitoring, error tidak terdeteksi otomatis','c-warn')}}
+  if(t===x.t1&&x.k==='az'){S.azDead=-1;if(c.az===1&&S.azSaved){S.nodes=S.azSaved.nodes;ev('AZ-a pulih, node kembali; pod mulai dibuat ulang','c-ok')}else ev('AZ-a pulih','c-ok')}});
+ if(S.bugOn&&t>=S.bugFix){S.bugOn=false;ev(c.mon?'↩ Auto-rollback checkout (60 dtk setelah deteksi)':'↩ Rollback manual oleh engineer (setelah 4 menit)','c-ok');if(!c.mon)S.issues.add('noMon')}
+ // pre-scale
+ if(c.pre&&!S.preDone&&t>=-300){S.preDone=true;const tgt=Math.min(c.maxPods,Math.max(c.minPods,Math.round(c.maxPods*.6)));S.minNow=tgt;if(tgt>S.desired){S.pending+=tgt-S.desired;S.desired=tgt}const needN=Math.min(c.maxNodes,Math.ceil(tgt/pp));if(needN>S.nodes){S.nodes=needN}ev(`🗓️ Pre-scaling: ${tgt} pod, ${S.nodes} node disiapkan sebelum 00:00`,'c-php')}
+ // nodes provisioning
+ S.prov=S.prov.filter(p=>{if(t>=p.at){S.nodes+=p.n;ev(`+${p.n} node siap (total ${S.nodes})`,'c-ok');return false}return true});
+ S.starting=S.starting.filter(x=>{if(t>=x){S.ready++;return false}return true});
+ let free=S.nodes*pp-S.ready-S.starting.length;while(free>0&&S.pending>0){S.pending--;free--;S.starting.push(t+30)}
+ if(S.pending>0){const prov=S.prov.reduce((a,p)=>a+p.n,0);if(c.ca&&!(c.az===1&&S.azDead===0)){const need=Math.ceil(S.pending/pp)-prov;const n=Math.min(need,c.maxNodes-S.nodes-prov);if(n>0){S.prov.push({n,at:t+60});ev(`⚠ ${S.pending} pod pending → Cluster Autoscaler +${n} node`,'c-warn')}else if(need>0&&!S.fired.has('maxN')){S.fired.add('maxN');ev('🚫 Node pool mencapai batas maksimum','c-err');S.issues.add('maxNodes')}}else if(!S.fired.has('noCA')&&t>=0){S.fired.add('noCA');S.issues.add(c.ca?'':'noCA')}}
+ // traffic
+ const users=traffic(t,S.sc);const bots=act('bot')?250000:0;m.users=users;m.bots=bots;
+ let botIn=bots;let blocked=0;if(c.cdn){blocked+=botIn*.3;botIn*=.7}if(c.waf){blocked+=botIn*.95;botIn*=.05}if(c.rate){blocked+=botIn*.7;botIn*=.3}m.blocked=blocked;
+ const fp=c.rate?.01:0;let legitDyn=users*(c.cdn?.45:1)*(1-fp);const staticOk=users*(c.cdn?.55:0);
+ let queued=0;if(c.wr){const cap=c.wrCap*1000;m.wrU=legitDyn/cap;if(legitDyn>cap){queued=legitDyn-cap;legitDyn=cap}}
+ const dyn=legitDyn+botIn;
+ // DB
+ const hit=CACHE[c.cache].hit;let dbCap=DBS[c.db].cap*(act('dbslow')?.45:1)*(c.pool?1:.7);const repCap=DBS[c.db].cap*c.rep*(act('dbslow')?.6:1);
+ const reads=dyn*.8*(1-hit),writesRaw=legitDyn*.03;let writes=writesRaw;
+ if(c.queue){const lim=dbCap*.35;S.backlog+=Math.max(0,writes-lim)*DT;const drain=Math.min(S.backlog,Math.max(0,lim-writes)*DT);S.backlog-=drain;writes=Math.min(writes,lim)+drain/DT;m.qU=S.backlog/(lim*120+1);m.backlog=S.backlog}
+ const repShare=c.rep?Math.min(1,repCap/(repCap+dbCap*.5)):0;const readsRep=reads*repShare,readsP=reads-readsRep;
+ const dbU=(readsP+writes)/dbCap;const repU=c.rep?readsRep/repCap:0;m.dbU=dbU;m.repU=repU;m.cacheU=c.cache==='none'?null:dyn*.8/(c.cache==='cluster'?900000:250000);
+ const dbOver=Math.max(dbU,repU);let dbErr=dbOver>1?1-1/dbOver:0;if(!c.pool&&dbU>.85)dbErr=Math.min(1,dbErr+(dbU-.85)*.8);
+ // app
+ let appCap=S.ready*PER_POD;if(!c.cb&&dbOver>1)appCap/=Math.min(4,dbOver);m.cbOpen=c.cb&&dbOver>1;
+ const appU=appCap>0?dyn/appCap:9;m.appU=appU;const appErr=appU>1?1-1/appU:0;
+ const dbDep=.8;let errDyn=appErr+(1-appErr)*dbErr*dbDep*(c.cb?.7:1);
+ const legitTot=users*(1-fp)+0;const okDyn=legitDyn*(1-errDyn);const okAll=staticOk+okDyn+queued*0.97;
+ const succ=Math.min(1,okAll/(users));
+ // orders
+ const ordReq=users*.012;const ordAdmit=c.wr?ordReq*Math.min(1,(c.wrCap*1000)/(users*(c.cdn?.45:1))):ordReq;let ordFail=ordAdmit*errDyn;if(c.queue)ordFail=ordAdmit*appErr;if(S.bugOn)ordFail+=(ordAdmit-ordFail)*.3;const ordOk=ordAdmit-ordFail+(ordReq-ordAdmit)*.9;
+ // latency
+ const base=c.cdn?70:110;let lat=base*(1+5*Math.pow(Math.min(appU,1),5))+(appU>1?Math.min(2500,(appU-1)*3000):0)+60*(1+6*Math.pow(Math.min(dbOver,1),5))+(dbOver>1&&!c.cb?Math.min(3000,(dbOver-1)*4000):0)+(c.cache==='none'?60:0);
+ m.lat=lat;m.succ=succ;
+ // HPA
+ if(t%15===0&&c.hpa){const meas=Math.min(appU*100,300);let d=Math.ceil(S.desired*meas/c.target);d=Math.max(S.minNow,Math.min(c.maxPods,d));
+  if(d>S.desired){d=Math.min(d,S.desired+Math.max(10,S.desired));S.pending+=d-S.desired;ev(`HPA: ${S.desired} → ${d} pod (CPU ${Math.round(meas)}%)`,'c-req');S.desired=d;S.lastUp=t;if(d===c.maxPods&&!S.fired.has('maxP')){S.fired.add('maxP');ev('🚫 HPA mencapai maxReplicas','c-err')}}
+  else if(d<S.desired&&t-S.lastUp>300){const nd=Math.max(d,S.desired-Math.ceil(S.desired*.15));let r=S.desired-nd;S.desired=nd;const a=Math.min(r,S.pending);S.pending-=a;r-=a;S.ready=Math.max(1,S.ready-r)}}
+ if(dbOver>1&&!S.fired.has('db')){S.fired.add('db');ev(`🗄️ Database overload ${Math.round(dbOver*100)}%`,'c-err')}
+ if(botIn>20000&&!S.fired.has('bot')){S.fired.add('bot');ev(`🤖 ${fmtN(botIn)} req bot/dtk menembus ke server!`,'c-err')}
+ // totals
+ const T=S.tot;T.legit+=users*DT;T.ok+=okAll*DT;T.ord+=ordReq*DT;T.ordOk+=ordOk*DT;T.bot+=bots*DT;T.botO+=botIn*DT;const cst=cost(c,S.nodes);T.cost+=cst;T.ticks++;T.queued+=queued*DT;
+ if(t>=0&&t<=600)T.latPeak.push(lat);if(S.sc==='chaos'&&CHAOS.some(x=>t>=x.t0&&t<x.t1))T.chaosErr.push(1-succ);if(1-succ>.01)T.errTicks++;
+ if(appU>1.05&&t>=0)S.issues.add(S.ready>=c.maxPods?'maxPods':S.pending>0?'pending':'appLag');if(dbOver>1)S.issues.add(c.cache==='none'?'dbNoCache':'db');if(dbErr>0&&!c.pool)S.issues.add('pool');if(botIn>20000)S.issues.add('bot');if(queued>0)S.issues.add('wrQueue');if(!c.cb&&dbOver>1)S.issues.add('cascade');
+ const H=S.h;H.u.push(users);H.b.push(bots);H.ok.push(okAll);H.lat.push(lat);H.err.push((1-succ)*100);H.appU.push(Math.min(appU,3)*100);H.dbU.push(Math.min(dbOver,3)*100);
+ S.m={...m,cost:cst};S.t+=DT;if(S.t>T1)finish()}
+function chart(id,series,o){const cv=$('#'+id);const c=cv.getContext('2d'),W=cv.width,Hh=cv.height,pl=38,pb=16,pt=6;c.clearRect(0,0,W,Hh);const n=(T1-T0)/DT+1;let mx=Math.max(o.minMax||1,...series.flatMap(s=>s.d))*1.1;if(o.max)mx=o.max;
+ c.font='10px JetBrains Mono';c.fillStyle='#6a7199';c.strokeStyle='rgba(255,255,255,.06)';for(let i=0;i<=4;i++){const y=pt+(Hh-pt-pb)*i/4;c.beginPath();c.moveTo(pl,y);c.lineTo(W-4,y);c.stroke();c.fillText(o.fmt(mx*(1-i/4)),2,y+3)}
+ const X=i=>pl+(W-pl-6)*i/(n-1);const x0=X(-T0/DT);c.strokeStyle='rgba(255,106,43,.5)';c.setLineDash([3,3]);c.beginPath();c.moveTo(x0,pt);c.lineTo(x0,Hh-pb);c.stroke();c.setLineDash([]);c.fillStyle='#ff9b6b';c.fillText('00:00',x0-14,Hh-4);
+ if(S&&S.sc==='chaos')CHAOS.forEach(x=>{c.fillStyle='rgba(255,93,115,.07)';c.fillRect(X((x.t0-T0)/DT),pt,X((x.t1-T0)/DT)-X((x.t0-T0)/DT),Hh-pt-pb)});
+ if(o.th!=null){const y=pt+(Hh-pt-pb)*(1-o.th/mx);c.strokeStyle='#ffd166';c.setLineDash([5,4]);c.beginPath();c.moveTo(pl,y);c.lineTo(W-4,y);c.stroke();c.setLineDash([])}
+ series.forEach(s=>{if(!s.d.length)return;c.strokeStyle=s.c;c.lineWidth=2;c.beginPath();s.d.forEach((v,i)=>{const y=pt+(Hh-pt-pb)*(1-Math.min(v,mx)/mx);i?c.lineTo(X(i),y):c.moveTo(X(i),y)});c.stroke();if(s.f){c.lineTo(X(s.d.length-1),Hh-pb);c.lineTo(X(0),Hh-pb);c.closePath();c.fillStyle=s.f;c.fill()}})}
+function draw(){if(!S)return;const m=S.m||{},H=S.h;$('#tClock').textContent=clock(S.t);$('#progT').style.width=((S.t-T0)/(T1-T0)*100)+'%';
+ const err=m.succ!=null?1-m.succ:0;const st=m.succ==null?'s':err>.05||m.lat>2000?'k':err>.01||m.lat>600?'w':'o';const SE={s:['● SIAP','#8fb3ff'],o:['● SEHAT','#3ddc97'],w:['● WASPADA','#ffd166'],k:['● KRITIS','#ff5d73']}[st];const e=$('#tStat');e.textContent=SE[0];e.style.color=SE[1];e.style.borderColor=SE[1];e.classList.toggle('blink',st==='k');
+ $('#kU').textContent=fmtN(m.users||0);$('#kB').textContent=fmtN(m.bots||0);$('#kBo').textContent=fmtN((m.bots||0)-(m.blocked||0))+' lolos';$('#kS').textContent=m.succ!=null?(m.succ*100).toFixed(2)+'%':'-';$('#kS').style.color=err>.05?'#ff7a90':err>.01?'#ffd166':'';
+ $('#kL').textContent=m.lat?Math.round(m.lat):'-';$('#kL').style.color=m.lat>1000?'#ff7a90':m.lat>300?'#ffd166':'';$('#kP').textContent=S.ready;$('#kN').textContent=`${S.nodes} node · ${S.pending} pending`;$('#kC').textContent='$'+(m.cost||cost(S.c,S.nodes)).toFixed(1);
+ $('#phase').innerHTML=[['23:55','persiapan',-300,0],['00:00','lonjakan',0,300],...(S.sc==='chaos'?CHAOS.map(x=>[clock(x.t0).slice(7,12),x.l.replace(/^\S+ /,''),x.t0,x.t1]):[['00:05','puncak',300,900]]),['…','pemulihan',1260,1500]].map(p=>`<div class="${S.t>=p[2]&&S.t<p[3]?'on':''}">${p[0]} ${p[1]}</div>`).join('');
+ if(cur===idxOf('s-test')||S.done){drawDiagram($('#dgTest'),S);chart('ch1',[{d:H.u,c:'#ff6a2b'},{d:H.b,c:'#ff5d73'},{d:H.ok,c:'#3ddc97',f:'rgba(61,220,151,.1)'}],{fmt:v=>fmtN(v).replace(' ',''),minMax:50000});chart('ch2',[{d:H.lat,c:'#c792ea',f:'rgba(199,146,234,.1)'}],{fmt:v=>Math.round(v)+'',minMax:600,th:300});chart('ch3',[{d:H.err,c:'#ff5d73',f:'rgba(255,93,115,.12)'}],{fmt:v=>v.toFixed(0),minMax:5});chart('ch4',[{d:H.appU,c:'#8fb3ff'},{d:H.dbU,c:'#c792ea'}],{fmt:v=>Math.round(v)+'%',minMax:120,th:100})}}
+function loop(){if(!running)return;const n=speed>=15?3:1;for(let i=0;i<n&&running&&!S.done;i++)step();draw();if(running)timer=setTimeout(loop,speed>=15?40:Math.max(40,250/speed))}
+function start(){if(!S||S.done)init();running=true;$('#runBtn').textContent='⏸ Jeda';loop()}
+function stop(){running=false;clearTimeout(timer);$('#runBtn').textContent=S&&S.done?'▶ Uji ulang':'▶ Lanjutkan'}
+$('#runBtn').onclick=()=>running?stop():start();
+$('#instBtn').onclick=()=>{stop();init();while(!S.done)step();draw()};
+$('#rstBtn').onclick=()=>{stop();init();$('#runBtn').textContent='▶ Jalankan uji'};
+$$('#scn button').forEach(b=>b.onclick=()=>{if(running){toast('Jeda/reset dulu');return}scen=b.dataset.s;$$('#scn button').forEach(x=>x.classList.toggle('on',x===b));init();$('#runBtn').textContent='▶ Jalankan uji'});
+$$('#spd button').forEach(b=>b.onclick=()=>{speed=+b.dataset.v;$$('#spd button').forEach(x=>x.classList.toggle('on',x===b))});
+
+/* ===== SCORING ===== */
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function fnv(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
+function finish(){running=false;clearTimeout(timer);S.done=true;$('#runBtn').textContent='▶ Uji ulang';const T=S.tot,c=S.c;
+ const sr=T.ok/T.legit,orr=T.ordOk/T.ord,latP=T.latPeak.length?T.latPeak.slice().sort((a,b)=>a-b)[Math.floor(T.latPeak.length*.95)]:S.h.lat.slice().sort((a,b)=>a-b)[Math.floor(S.h.lat.length*.95)];
+ const botR=T.bot>0?T.botO/T.bot:null;const avgCost=T.cost/T.ticks;const chaosErr=T.chaosErr.length?T.chaosErr.reduce((a,b)=>a+b,0)/T.chaosErr.length:null;
+ const sc={avail:30*clamp((sr-.9)/.095),ord:20*clamp((orr-.85)/.14),lat:15*clamp((2000-latP)/1700),sec:10*(botR==null?(c.waf||c.rate?1:.6):clamp(1-(botR-.05)/.45)),res:10*(chaosErr==null?((c.az>1?.6:.2)+(c.mon?.2:0)+(c.cb?.2:0)):clamp(1-chaosErr/.15)),cost:15*clamp((120-avgCost)/75)*clamp((sr-.9)/.09)};
+ const total=Math.round(Object.values(sc).reduce((a,b)=>a+b,0));const grade=total>=88?'A':total>=70?'B':total>=55?'C':total>=40?'D':'E';
+ const id={nama:$('#idNama').value.trim()||'-',nim:$('#idNim').value.trim()||'-',kel:$('#idKel').value.trim()||'-'};
+ const R={id,scen:S.sc,total,grade,sr,orr,latP,botR,avgCost,chaosErr,sc,cfg:c,at:new Date().toISOString(),issues:[...S.issues].filter(Boolean)};window.LAST=R;
+ const payload={v:1,n:id.nama,m:id.nim,k:id.kel,s:S.sc,sc:total,g:grade,sr:+(sr*100).toFixed(2),p95:Math.round(latP),c:+avgCost.toFixed(1),cf:fnv(JSON.stringify(c)),at:R.at.slice(0,16)};const js=JSON.stringify(payload);R.code='ACD12-'+btoa(unescape(encodeURIComponent(js))).replace(/=+$/,'')+'-'+fnv('uma-acd12|'+js);
+ let H=[];try{H=JSON.parse(localStorage.getItem('acd12-hist')||'[]')}catch(e){}H.unshift({at:R.at,who:`${id.nama} / ${id.nim}`,scen:S.sc,total,grade,sr,latP,botR,avgCost});H=H.slice(0,30);try{localStorage.setItem('acd12-hist',JSON.stringify(H))}catch(e){}window.HIST=H;
+ ev(`🏁 Uji selesai, skor ${total} (grade ${grade})`,'c-ok');renderReport();toast(`🏁 Selesai! Grade ${grade} (${total}/100) · lihat Laporan`);setTimeout(()=>go('s-report'),1200)}
+const SCN={normal:'Hari biasa',flash:'Flash sale 11.11',chaos:'Flash sale + chaos'};
+function recs(R){const c=R.cfg,I=new Set(R.issues),o=[];const add=(bad,t)=>o.push([bad,t]);
+ if(I.has('singleAZ'))add(1,'<b>Single point of failure:</b> hanya 1 Availability Zone, sehingga saat AZ mati seluruh aplikasi down ±4 menit. Gunakan <b>2–3 AZ</b>.');
+ if(I.has('pending')||I.has('maxNodes'))add(1,`<b>Pod tertahan Pending</b> karena node penuh. ${!c.ca?'Aktifkan <b>Cluster Autoscaler</b>':'Naikkan <b>node maksimum</b>'} atau pilih tipe node lebih besar.`);
+ if(I.has('maxPods'))add(1,'<b>HPA mentok di maxReplicas</b>, sehingga kapasitas app kurang saat puncak. Naikkan <b>Pod maksimum</b>, atau kurangi beban dengan <b>CDN</b>.');
+ if(I.has('appLag')&&!c.pre)add(1,'<b>Lonjakan 00:00 lebih cepat dari autoscaling</b> (pod ±30 dtk, node ±60 dtk). Aktifkan <b>pre-scaling</b> dan/atau <b>waiting room</b>.');
+ if(!c.hpa)add(1,'<b>HPA nonaktif</b>: jumlah pod tidak bertambah saat trafik naik.');
+ if(I.has('dbNoCache'))add(1,'<b>Database kewalahan tanpa cache</b>. Tambahkan <b>Redis</b> (hit 70–88%) agar mayoritas baca tidak sampai ke DB.');
+ else if(I.has('db'))add(1,'<b>Database overload</b>. Tambah <b>read replica</b>, naikkan ukuran DB, atau gunakan <b>queue</b> untuk checkout.');
+ if(I.has('pool'))add(1,'<b>"Too many connections"</b> di DB. Aktifkan <b>connection pooling</b>.');
+ if(I.has('cascade'))add(1,'<b>Cascading failure</b>: DB lambat membuat seluruh pod app ikut macet. Pasang <b>circuit breaker + timeout</b>.');
+ if(I.has('bot'))add(1,`<b>${Math.round((R.botR||0)*100)}% trafik bot menembus</b> ke server dan menghabiskan kapasitas. Aktifkan <b>WAF/Bot Management</b> dan <b>rate limiting</b>.`);
+ if(I.has('noMon'))add(1,'<b>Bug deploy bertahan 4 menit</b> karena tidak ada monitoring. Aktifkan <b>monitoring + auto-rollback</b>.');
+ if(I.has('wrQueue'))add(0,'Waiting room menahan sebagian pengguna dalam antrean, jadi sistem tidak tumbang. Jika kapasitas cukup, batasnya bisa dinaikkan agar antrean lebih pendek.');
+ if(R.avgCost>110)add(1,`<b>Biaya tinggi</b> ($${R.avgCost.toFixed(0)}/jam). Cek apakah ada over-provisioning: node maksimum terlalu besar, DB XL, atau replica berlebih.`);
+ if(!c.cdn)add(1,'Tanpa <b>CDN</b>, semua konten statis membebani server origin (±55% request). CDN adalah cara termurah menambah kapasitas.');
+ if(!o.filter(x=>x[0]).length)add(0,'🎉 Tidak ada bottleneck besar. Coba turunkan biaya (node/DB lebih kecil) sambil mempertahankan grade.');
+ return o}
+function renderReport(){const R=window.LAST;let H=window.HIST;if(!H){try{H=JSON.parse(localStorage.getItem('acd12-hist')||'[]')}catch(e){H=[]}}
+ $('#hist').innerHTML=H.length?H.map((h,i)=>`<tr><td>${i+1}</td><td class="mono small">${h.at.slice(5,16).replace('T',' ')}</td><td>${esc(h.who)}</td><td>${SCN[h.scen]}</td><td class="mono"><b>${h.total}</b></td><td><b class="g-${h.grade}" style="border:0">${h.grade}</b></td><td class="mono">${(h.sr*100).toFixed(2)}%</td><td class="mono">${Math.round(h.latP)} ms</td><td class="mono">${h.botR==null?'-':Math.round(h.botR*100)+'%'}</td><td class="mono">$${h.avgCost.toFixed(1)}</td></tr>`).join(''):'<tr><td colspan="10" class="mut">Belum ada percobaan.</td></tr>';
+ if(!R)return;$('#repEmpty').style.display='none';$('#rep').style.display='block';
+ const g=$('#rGrade');g.textContent=R.grade;g.className='grade g-'+R.grade;$('#rTitle').innerHTML=`Skor <span class="mono">${R.total}/100</span> · ${SCN[R.scen]}`;$('#rSub').textContent=`${R.id.nama} · ${R.id.nim} · kelompok ${R.id.kel} · ${new Date(R.at).toLocaleString('id-ID')}`;
+ const B=[['🟢 Ketersediaan','avail',30,'#3ddc97'],['🛒 Pesanan','ord',20,'#4fe0c8'],['⚡ Latensi','lat',15,'#c792ea'],['🔐 Keamanan','sec',10,'#ffd166'],['🛡️ Resiliensi','res',10,'#8fb3ff'],['💰 Efisiensi biaya','cost',15,'#ffb35c']];
+ $('#rBars').innerHTML=B.map(b=>`<div class="sb"><span>${b[0]}</span><div class="bar"><i style="width:0;background:${b[3]}" data-w="${R.sc[b[1]]/b[2]*100}"></i></div><b>${R.sc[b[1]].toFixed(1)}/${b[2]}</b></div>`).join('');setTimeout(()=>$$('#rBars i').forEach(i=>i.style.width=i.dataset.w+'%'),80);
+ $('#rStats').innerHTML=[['Request sukses',(R.sr*100).toFixed(2)+'%'],['Pesanan sukses',(R.orr*100).toFixed(2)+'%'],['p95 saat puncak',Math.round(R.latP)+' ms'],['Bot menembus',R.botR==null?'tidak ada serangan':Math.round(R.botR*100)+'%'],['Error saat chaos',R.chaosErr==null?'-':(R.chaosErr*100).toFixed(1)+'%'],['Biaya rata-rata','$'+R.avgCost.toFixed(1)+'/jam']].map(s=>`<div class="stat"><div style="font-family:var(--mono);font-size:20px;font-weight:800">${s[1]}</div>${s[0]}</div>`).join('');
+ $('#rRec').innerHTML=recs(R).map(r=>`<div class="rec ${r[0]?'bad':'ok'}">${r[0]?'⚠️':'✅'}<div>${r[1]}</div></div>`).join('');$('#rCode').textContent=R.code}
+$('#cpCode').onclick=()=>{try{navigator.clipboard.writeText(window.LAST.code).then(()=>toast('Kode disalin'))}catch(e){}};
+$('#cpRep').onclick=()=>{const R=window.LAST;const t=`LAPORAN LAB ARSITEKTUR CLOUD (Pertemuan 12)\nNama/NIM/Kelompok: ${R.id.nama} / ${R.id.nim} / ${R.id.kel}\nSkenario: ${SCN[R.scen]}\nSkor: ${R.total}/100 (Grade ${R.grade})\nSukses: ${(R.sr*100).toFixed(2)}% | Pesanan: ${(R.orr*100).toFixed(2)}% | p95: ${Math.round(R.latP)} ms | Biaya: $${R.avgCost.toFixed(1)}/jam\n\nKonfigurasi:\n${yamlOf(R.cfg)}\n\nKode hasil: ${R.code}`;try{navigator.clipboard.writeText(t).then(()=>toast('Laporan disalin'))}catch(e){}};
+function yamlOf(c){const o=C;C=c;const y=yaml();C=o;return y}
+$('#hClr').onclick=()=>{try{localStorage.removeItem('acd12-hist')}catch(e){}window.HIST=[];renderReport()};
+$('#vBtn').onclick=()=>{const v=$('#vIn').value.trim();const m=v.match(/^ACD12-([A-Za-z0-9+/]+)-([a-z0-9]+)$/);if(!m){$('#vOut').innerHTML='<div class="res-err">Format kode tidak dikenali.</div>';return}
+ try{const js=decodeURIComponent(escape(atob(m[1])));const ok=fnv('uma-acd12|'+js)===m[2];const p=JSON.parse(js);
+  $('#vOut').innerHTML=`<div class="${ok?'res-ok':'res-err'}">${ok?'✅ Kode VALID':'❌ Kode TIDAK VALID (telah diubah)'}</div><div class="small mt2" style="line-height:1.7">Nama: <b>${esc(p.n)}</b> · NIM: <b>${esc(p.m)}</b> · Kelompok: ${esc(p.k)}<br>Skenario: <b>${SCN[p.s]||p.s}</b> · Skor: <b>${p.sc}</b> · Grade: <b>${p.g}</b><br>Sukses ${p.sr}% · p95 ${p.p95} ms · biaya $${p.c}/jam · sidik konfigurasi ${p.cf} · ${p.at}</div>`}catch(e){$('#vOut').innerHTML='<div class="res-err">Kode rusak.</div>'}};
+
+/* ===== quiz ===== */
+(()=>{const Q=[['Komponen yang paling murah untuk mengurangi beban server origin saat flash sale adalah…',['Menambah database XL','CDN','Menambah developer','Mematikan HPA'],1,'CDN menyajikan konten statis dari edge, sehingga ±50–70% request tidak sampai ke origin.'],
+ ['Mengapa arsitektur sebaiknya multi-AZ?',['Agar lebih murah','Agar kegagalan satu pusat data tidak mematikan seluruh layanan','Agar kode lebih cepat','Wajib untuk Docker'],1,'Multi-AZ menghilangkan single point of failure di level pusat data.'],
+ ['Database overload karena banyak query baca. Solusi yang tepat…',['Matikan cache','Tambah cache Redis dan/atau read replica','Hapus index','Naikkan timeout tanpa batas'],1,'Cache & read replica memindahkan beban baca dari primary.'],
+ ['Fungsi circuit breaker adalah…',['Mempercepat CPU','Menghentikan cepat panggilan ke service yang bermasalah agar kegagalan tidak menjalar','Membackup database','Mengenkripsi data'],1,'Fail fast + fallback mencegah cascading failure.'],
+ ['Mengapa pre-scaling penting walau sudah ada autoscaling?',['Autoscaling butuh waktu (pod ±30 dtk, node ±60 dtk) sementara lonjakan terjadi dalam detik','Autoscaling tidak bekerja di malam hari','Agar biaya turun','Tidak penting'],0,'Untuk event terjadwal, kapasitas disiapkan lebih dulu.'],
+ ['Message queue pada checkout bermanfaat untuk…',['Menampilkan gambar','Meratakan lonjakan tulis ke database sehingga pesanan tidak hilang','Memblokir bot','Mengganti CDN'],1,'Pesanan diterima cepat lalu diproses bertahap sesuai kapasitas database.']];
+ const box=$('#quiz');box.innerHTML='<h3>🧠 Kuis cepat</h3>'+Q.map((q,i)=>`<div class="qq" data-q="${i}" style="padding:12px"><div class="qt" style="font-size:13.5px"><span class="hl mono">${i+1}.</span> ${q[0]}</div><div class="qo">${q[1].map((o,j)=>`<button data-o="${j}" style="font-size:12.5px;padding:8px 10px">${String.fromCharCode(65+j)}. ${o}</button>`).join('')}</div><div class="qx">💡 ${q[3]}</div></div>`).join('');
+ box.onclick=e=>{const b=e.target.closest('[data-o]');if(!b||b.disabled)return;const qq=b.closest('.qq'),i=+qq.dataset.q;$$('button',qq).forEach(x=>x.disabled=true);const ok=+b.dataset.o===Q[i][2];b.classList.add(ok?'right':'wrong');if(!ok)$$('button',qq)[Q[i][2]].classList.add('right');qq.classList.add('done')}})();
+
+/* ===== nav ===== */
+const slides=$$('.slide');let cur=-1;const hooks={};
+slides.forEach(s=>$$('.a',s).forEach((el,j)=>el.style.setProperty('--i',Math.min(j,12))));
+const idxOf=x=>typeof x==='number'?x:Math.max(0,slides.findIndex(s=>s.id===x));
+function go(x){const n=Math.max(0,Math.min(slides.length-1,idxOf(x)));if(n===cur)return;slides.forEach((s,i)=>{s.classList.remove('active','in');s.classList.toggle('left',i<n)});const s=slides[n];s.classList.add('active');s.scrollTop=0;void s.offsetWidth;s.classList.add('in');cur=n;
+ $('#counter').textContent=`${n+1} / ${slides.length}`;$('#progBar').style.width=(n+1)/slides.length*100+'%';$('#prevBtn').disabled=n===0;$('#nextBtn').disabled=n===slides.length-1;$$('#tocList button').forEach((b,i)=>b.classList.toggle('on',i===n));
+ const h='#slide-'+(n+1);if(location.hash!==h){try{history.replaceState(null,'',h)}catch(e){}}if(hooks[s.id])hooks[s.id]()}
+$('#prevBtn').onclick=()=>go(cur-1);$('#nextBtn').onclick=()=>go(cur+1);
+$('#prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();go(Math.floor((e.clientX-r.left)/r.width*slides.length))};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}else if(e.key==='Escape')closeToc()});
+let tx=0,ty=0;$('#stage').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#stage').addEventListener('touchend',e=>{if(e.target.closest('.tblwrap,.cfg,input,canvas,.console'))return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dy)<45)go(cur+(dx<0?1:-1))},{passive:true});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const v=b.dataset.go;go(/^\d+$/.test(v)?+v:v)});
+$('#tocList').innerHTML=slides.map((s,i)=>`<button data-i="${i}"><span class="no">${String(i+1).padStart(2,'0')}</span>${esc(s.dataset.title)}</button>`).join('');
+$('#tocList').onclick=e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);closeToc()}};
+const closeToc=()=>{$('#toc').classList.remove('on');$('#scrim').classList.remove('on')};$('#tocBtn').onclick=()=>{$('#toc').classList.add('on');$('#scrim').classList.add('on')};$('#tocClose').onclick=closeToc;$('#scrim').onclick=closeToc;
+window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#slide-(\d+)$/);if(m)go(+m[1]-1)});
+$('#agenda').innerHTML=slides.slice(2).map((s,i)=>`<button class="chip" data-go="${s.id}"><span class="k">${String(i+1).padStart(2,'0')}</span>${esc(s.dataset.title)}</button>`).join('');
+hooks['s-test']=()=>{if(!S||(!running&&!S.done&&S.t===T0))init();else draw()};hooks['s-report']=renderReport;hooks['s-design']=onCfg;
+renderCfg();onCfg();renderReport();
+const m0=location.hash.match(/^#slide-(\d+)$/);go(m0?+m0[1]-1:0);
+</script>
+</body>
+</html>
